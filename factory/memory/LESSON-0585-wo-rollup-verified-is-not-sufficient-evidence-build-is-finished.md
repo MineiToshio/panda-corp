@@ -13,7 +13,7 @@ promotion: none
 confidence: medium
 times_applied: 1
 applied_in: [panda-corp]
-links: [LESSON-0022]
+links: [LESSON-0022, DR-147]
 ---
 
 **Situation:** an inventory/close-out pass found every tracked work order and every FRD/blueprint rollup
@@ -32,3 +32,11 @@ construction — it only ever sees WOs that already exist.
 axes independently: (1) work-order/FRD rollup state, AND (2) the open-changes queue (`.pandacorp/inbox/changes/`)
 is empty of pending/queued items. A 100% rollup with a non-empty change queue is not finished — report it
 as a build still in progress, never promote the phase on rollup alone.
+
+**Update (2026-11-28, librarian review):** DR-147 (2026-11-10) now partially mechanizes axis (2) — a
+deterministic reconciler (`.pandacorp/change-reconcile.mjs`) closes/flags change-queue cards from commit
+trailers or VERIFIED work-order links, so a healthy queue state is no longer purely manual bookkeeping.
+This does not supersede the lesson: DR-147 only closes cards with a durable link to landed work; a card
+still genuinely open (no trailer, no linked WO yet) stays open, so a close-out check still must query the
+queue as its own axis rather than inferring emptiness from the WO rollup. Still single-trajectory
+(`panda-corp` only) — stays `candidate` pending corroboration from a second project.
