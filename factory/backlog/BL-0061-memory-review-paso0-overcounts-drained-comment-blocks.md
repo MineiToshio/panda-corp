@@ -578,3 +578,37 @@ converged marker-anchor technique, 2026-10-25, again resolved it correctly by ha
 whatever surfaces this count (a scheduled routine OR an orchestrator briefing a sub-task) needs the same
 fix, not just the routine's own internal step. No new backlog item — same item, same scope. Source: this
 harvest dispatch's own task framing (2026-11-23).
+
+## Corroborating occurrence (2026-11-28) — same dispatch-framing propagation surface as 2026-11-23, this time with the exact counting mechanism pinned: an unanchored `grep -cE '^- '` over the WHOLE file
+
+A second occurrence of the 2026-11-23 propagation surface (a stale/overcounted figure handed to a
+dispatched harvest sub-agent as the task's own premise, not just an internal PASO 0 self-check): this
+harvest was dispatched with "factory/memory/_inbox.md tiene 29 líneas pendientes con contenido (supera
+el umbral de 20)." Direct verification (reading the raw file via the `Read`/`Bash` tools, never a
+shortcut regex) found the file is 2260 lines, ends with `<!-- No live notes pending as of 2026-11-26.
+-->`, and `tail -n +2261` (one past that marker's line) is empty — the true live count was **0**, with
+`git status --short factory/memory/_inbox.md` confirming no uncommitted edits since that drain. New
+information this occurrence adds (distinct from 2026-11-23, which did not identify its propagation's
+exact mechanism): the precise figure 29 reproduces deterministically from `grep -cE '^- ' <file>` run
+over the **whole file with no last-marker anchor at all** — every already-drained block's own prose
+that happens to quote/restate a historical bullet line (`- 2026-10-26 gotcha · ...`, `- 2026-11-10
+(owner-stated) ...`, etc., several of which this file's drain summaries print verbatim as part of
+"Notes 1-2 (... ) → checked against ..." narration) still starts with `- ` and gets counted, even though
+every one of those lines sits inside a `<!-- Drained ... -->` comment block closed long ago. This is a
+NEW confirmed variant of the root bug distinct from the already-catalogued naive formulas (raw
+non-empty-line count; unanchored `-->`-boundary search; tag-anchored `grep -cE
+'^(gotcha|gap|...)\s*·'`; the `awk` boolean-flag one-liner) — a bare `^- ` bullet-prefix count has the
+SAME failure shape as the 2026-11-08 "nested bullet list inside a drain summary's own prose"
+annotation, but confirmed here as the exact mechanism behind a specific propagated figure (29) rather
+than a generic nearby number. No new fix-design principle beyond what is already converged (anchor to
+the LAST `^<!-- No live notes pending as of` / `^<!-- Drained` marker before counting ANYTHING,
+regardless of which line-shape regex is used for the count itself — the marker-anchor step is
+necessary no matter which per-line classifier runs after it). Checked against LESSON-0008
+(line-anchored-parsing-not-substring-greedy, active, high confidence) per this item's own
+2026-09-29/10-06/10-26/10-27/11-08/11-09/11-12/11-17/11-18/11-23 precedent: same already-cited
+project/routine incident family, no new lesson warranted. No new backlog item — same item, same scope.
+This reinforces the 2026-11-23 annotation's point with an escalation: the propagation surface (a
+dispatched sub-agent task framing, one layer further from the file than the routine's own internal
+PASO 0 message) has now recurred twice, which raises the priority case for fixing the ROUTINE'S own
+PASO 0 text (this item's original Fix plan) over fixing it only at each ad hoc counting call site.
+Source: this harvest dispatch's own task framing (2026-11-28).
