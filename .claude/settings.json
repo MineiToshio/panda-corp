@@ -35,7 +35,14 @@
       "mcp__terminal__read_terminal",
       "mcp__computer-use__list_apps",
       "mcp__visualize__read_me",
-      "mcp__claude-in-chrome__read_page"
+      "mcp__claude-in-chrome__read_page",
+      "Bash(defaults read *)",
+      "Bash(git worktree list*)",
+      "Bash(gh secret list *)",
+      "Bash(gh release list *)",
+      "mcp__ccd_session_mgmt__get_usage",
+      "mcp__claude-in-chrome__list_connected_browsers",
+      "mcp__computer-use__app_ax_find"
     ],
     "deny": [
       "Bash(rm -rf:*)",
