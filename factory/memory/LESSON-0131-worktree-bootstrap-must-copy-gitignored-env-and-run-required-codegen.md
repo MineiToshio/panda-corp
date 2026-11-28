@@ -13,7 +13,7 @@ promotion: proposed   # 2026-10-25 librarian review — target: factory/standard
 confidence: high
 times_applied: 1
 applied_in: [panda-corp]
-links: [LESSON-0090, LESSON-0093, LESSON-0102, LESSON-0125]
+links: [LESSON-0090, LESSON-0093, LESSON-0102, LESSON-0125, LESSON-0411]
 ---
 
 **Situation:** a git worktree (DR-096 isolation) only ever carries tracked content — by construction it
@@ -83,3 +83,9 @@ generate the content-collections cache) were moved OUT of the canonical `worktre
 canonical script is regenerated on every upgrade, so any project step edited inline there is silently dropped
 at the next overlay bump; only the hook survives. Rule: project-specific bootstrap steps go in
 `worktree-setup.sh` from day one, never inline in the managed script.
+
+**Adjacent mechanism (2026-11-26):** the same project hit the sibling gap one layer up, inside the DR-158
+full-gate build rather than a plain worktree `verify.sh` — see LESSON-0411's "Omission facet" for the
+`e2e/server-env.json` side of the same underlying problem (a value this project's code needs that only
+`.env.local` happened to supply, missing in one more isolated-build context) and its fix (ship the public
+value in the tracked fixture rather than chasing every context that lacks the gitignored copy).
