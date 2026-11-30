@@ -18,10 +18,12 @@ export const POPUP: PopupPage = { path: "popup.html", ready: "main.pl-popup" };
 export const ORACLE: OracleConfig = {
   states: "docs/design/prototype/reference/oracle-states.json",
   prototype: "docs/design/prototype/prototype.html",
+  computedStyles: "docs/design/prototype/reference/computed-styles.json",
   query: "",
   profiles: {
     "product-content-script": { page: "product", mount: "fx-price-panel" },
     "chrome-action-popup": { popup: true },
+    "static-site": { site: true, javaScriptEnabled: false },
   },
   nonVisualProfiles: {
     "native-chrome-action-or-notification":

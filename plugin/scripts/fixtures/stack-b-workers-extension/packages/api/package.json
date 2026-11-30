@@ -16,6 +16,7 @@
     "wrangler": "4.166.0"
   },
   "scripts": {
-    "dev": "wrangler dev"
+    "dev": "wrangler dev",
+    "build:site": "node site/build.mjs"
   }
 }

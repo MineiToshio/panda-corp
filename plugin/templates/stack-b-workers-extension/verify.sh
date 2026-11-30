@@ -1274,8 +1274,9 @@ run_cheap_gate tsc tsc pnpm tsc -b
 run_cheap_gate knip pathlist pnpm knip
 
 # --- Circular dependencies (fail-closed) --------------------------------------
-# shellcheck disable=SC2086
-run_cheap_gate madge pathlist pnpm madge --circular --extensions ts,tsx $PACKAGE_SRC_ROOTS
+# madge's API per package with the package's tsconfig path aliases and every workspace export
+# resolved (.pandacorp/check-cycles.mjs); an unresolved local import is RED, never a silent skip.
+run_cheap_gate madge pathlist node .pandacorp/check-cycles.mjs
 
 # --- Migration drift (stack-b-workers-extension) — schema ↔ snapshot ↔ applied SQL, empty→N, N-1→N
 run_cheap_gate migration-drift pathlist node .pandacorp/check-migrations.mjs

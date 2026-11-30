@@ -9,6 +9,10 @@
 # 3. The full `verify.sh` exits 0 with a green, full-scope gate report naming every sub-gate.
 # 4. `verify.sh --canary` exits 0: every gate rejects its generated broken input for the planted
 #    reason (the negative corpus), and the tree is clean afterwards.
+# BL-0340 additions: the committed verify.sh equals a fresh derivation from stack A's (no drift);
+# the pristine managed overlay markdown (AGENTS.md, CLAUDE.md, README.md from templates/shared/) sits
+# at the fixture root, so a Biome scope that formats markdown goes RED here; the madge CLI is shown
+# to MISS a cycle through the WXT `@/` alias that check-cycles.mjs catches.
 # Needs network for the first install (pnpm store, Chromium). Exit 0 = proven, 1 = failed.
 set -euo pipefail
 
@@ -25,12 +29,16 @@ trap cleanup EXIT
 fail() { echo "✗ $*"; exit 1; }
 ok() { echo "✓ $*"; }
 
+DERIVED="$LOGS/derived-verify.sh"
+python3 "$PLUGIN/scripts/derive-stack-b-workers-extension-verify.py" "$PLUGIN/templates/stack-a-nextjs/verify.sh" "$DERIVED" >/dev/null
+cmp -s "$DERIVED" "$TEMPLATE/verify.sh" || fail "templates/stack-b-workers-extension/verify.sh drifted from its derivation of stack A's verify.sh (re-run plugin/scripts/derive-stack-b-workers-extension-verify.py)"
+ok "verify.sh equals a fresh derivation from stack A's canonical gate"
 cp -R "$FIXTURE/." "$WORK/"
 cd "$WORK"
 mkdir -p .pandacorp e2e
 mv pandacorp-status.yaml .pandacorp/status.yaml
 install_verbatim() { cp "$1" "$2"; cmp -s "$1" "$2" || fail "not byte-identical: $2"; }
-for f in verify.sh canary.sh check-migrations.mjs check-seeds.mjs check-manifest.mjs vitest-policy.ts; do
+for f in verify.sh canary.sh check-migrations.mjs check-seeds.mjs check-manifest.mjs check-cycles.mjs vitest-policy.ts; do
   install_verbatim "$TEMPLATE/$f" ".pandacorp/$f"
 done
 chmod +x .pandacorp/verify.sh .pandacorp/canary.sh
@@ -44,7 +52,10 @@ done
 for f in green-stamp.sh doc-lint.sh test-gate-policy.mjs check-project-skills.mjs; do
   install_verbatim "$SHARED/$f" ".pandacorp/$f"
 done
-ok "templates installed verbatim into $WORK"
+for f in AGENTS CLAUDE README; do
+  install_verbatim "$PLUGIN/templates/shared/$f.md.tpl" "$f.md"
+done
+ok "templates installed verbatim into $WORK (with the pristine managed AGENTS/CLAUDE/README markdown)"
 
 git init -q
 git add -A
@@ -77,6 +88,28 @@ else
 fi
 rm -rf packages/api/src/__probe__
 
+# --- RED-before evidence (BL-0340): Biome without the markdown exclusion reds the pristine overlay --
+mkdir -p "$LOGS/biome-without-md-exclusion"
+grep -v '"!\*\*/\*\.md",' biome.json > "$LOGS/biome-without-md-exclusion/biome.json"
+if ! pnpm biome check --config-path="$LOGS/biome-without-md-exclusion" AGENTS.md CLAUDE.md README.md --error-on-warnings >/dev/null 2>&1 \
+  && pnpm biome check AGENTS.md CLAUDE.md README.md --error-on-warnings --files-ignore-unknown=true --no-errors-on-unmatched >/dev/null 2>&1; then
+  ok "RED-before: Biome formatting the managed overlay markdown is red; the canonical biome.json leaves it to doc-lint"
+else
+  fail "expected the pre-BL-0340 Biome scope to red on the managed markdown and the canonical one to pass"
+fi
+
+# --- RED-before evidence (BL-0340): the madge CLI skips alias imports, so an alias cycle passes -----
+mkdir -p packages/extension/src/__probe__
+printf 'import { b } from "@/__probe__/b";\nexport const a = b;\n' > packages/extension/src/__probe__/a.ts
+printf 'import { a } from "@/__probe__/a";\nexport const b = a;\n' > packages/extension/src/__probe__/b.ts
+if pnpm madge --circular --extensions ts,tsx packages/extension/src >/dev/null 2>&1 \
+  && ! node .pandacorp/check-cycles.mjs >/dev/null 2>&1; then
+  ok "RED-before: the madge CLI misses a cycle through the @/ alias; check-cycles.mjs rejects it"
+else
+  fail "expected the madge CLI to miss the alias cycle and check-cycles.mjs to reject it"
+fi
+rm -rf packages/extension/src/__probe__
+
 # --- Full gate ---------------------------------------------------------------------------------------
 export PANDACORP_HOST_DIR="$LOGS/host"
 set +e
@@ -84,6 +117,7 @@ bash .pandacorp/verify.sh >"$LOGS/verify.log" 2>&1
 verify_rc=$?
 set -e
 [ "$verify_rc" -eq 0 ] || { tail -60 "$LOGS/verify.log"; fail "full verify.sh exited $verify_rc"; }
+grep -Fq 'visual · frd-04-site/landing' "$LOGS/verify.log" || fail "the static-site oracle state did not run in the visual gate"
 python3 - <<'PY' || fail "gate report incomplete"
 import json, sys
 report = json.load(open('.pandacorp/run/gate-report.json'))

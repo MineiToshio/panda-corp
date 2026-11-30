@@ -33,6 +33,13 @@ export interface OracleProfile {
   page?: string;
   /** True when the profile is the extension popup. */
   popup?: boolean;
+  /**
+   * True when the profile is a static page served by the Worker (Workers static assets) at the
+   * recipe's `build.route`, opened in a plain browser context without the extension.
+   */
+  site?: boolean;
+  /** Site profiles only: false renders the page with JavaScript disabled (no-JS public pages). */
+  javaScriptEnabled?: boolean;
   /** Shadow host that must be attached before the capture (Shadow-DOM capture proof). */
   mount?: string;
 }
@@ -43,7 +50,16 @@ export interface OracleState {
   viewports: { width: number; height: number }[];
   themes: string[];
   masks: string[];
-  prototype: { route: string; actions: Record<string, string>[]; capture: "full" | "viewport" };
+  /**
+   * `route` starting with "#" renders ORACLE.prototype at that hash; any other route is a
+   * repository-relative mock file (optionally `#hash`), e.g. a FRD mock for a static page.
+   */
+  prototype: {
+    route: string;
+    actions: Record<string, string>[];
+    capture: "full" | "viewport";
+    source?: string;
+  };
   build: { route: string; profile: string; [extra: string]: unknown };
 }
 
@@ -63,6 +79,14 @@ export interface OracleConfig {
   prepare?: (page: Page, state: OracleState) => Promise<void>;
   /** Performs the recipe's build actions after the mount is ready. */
   act?: (page: Page, state: OracleState) => Promise<void>;
+  /**
+   * Repository-relative computed-styles.json of the frozen design (`{properties, components}`).
+   * When set, every component whose `route` equals a recipe's prototype route is compared
+   * property by property, prototype vs build, in the same recipe frame.
+   */
+  computedStyles?: string;
+  /** axe-core tags checked on every build capture (default WCAG 2.0/2.1/2.2 A+AA). */
+  axeTags?: string[];
   /** Max differing-pixel ratio per slice (design default 0.005). */
   maxDiffRatio?: number;
   /** Slice height in CSS px (design default 900). */

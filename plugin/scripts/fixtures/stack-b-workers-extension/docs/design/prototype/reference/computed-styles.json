@@ -1,0 +1,39 @@
+{
+  "source": "prototype.html",
+  "properties": [
+    "font-family",
+    "font-size",
+    "font-weight",
+    "color",
+    "background-color",
+    "padding",
+    "border-radius",
+    "display",
+    "margin"
+  ],
+  "components": {
+    "Price panel": {
+      "route": "#product:good",
+      "selector": ".pl-panel",
+      "children": [
+        "h2",
+        "p"
+      ]
+    },
+    "Landing": {
+      "route": "docs/frds/frd-04-site/mocks/landing.html#landing",
+      "selector": "main",
+      "children": [
+        "h1",
+        ".cta"
+      ]
+    },
+    "Popup": {
+      "route": "#popup",
+      "selector": "main.pl-popup",
+      "children": [
+        "h1"
+      ]
+    }
+  }
+}

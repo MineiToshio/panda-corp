@@ -20,10 +20,11 @@
 #   root) · data-layer (drizzle import outside queries/, named D1Database import, raw env.DB access,
 #   Drizzle without queries/) · api-error-contract (multi-line c.json 4xx, c.status 5xx,
 #   new Response status, missing problem.ts) · DR-100 readiness · tsc -b (types, through project
-#   references) · madge (cycle inside a package) · vitest (failing test in the Workers-pool project
+#   references) · madge (cycle inside a package, relative and through the path alias) · vitest (failing test in the Workers-pool project
 #   AND in a Node project) · knip (orphan file) · migration-drift (schema change without a migration;
 #   hand-edited migration; N-1→N row loss) · seed-validate (invalid seed; unregistered seed) ·
-#   manifest (unreviewed permission; MV3 version 2) · database-clean (persisted storage option;
+#   manifest (unreviewed permission; MV3 version 2) · computed styles (sub-pixel property drift) ·
+#   axe (critical violation on the build) · database-clean (persisted storage option;
 #   cloudflareTest without pandacorpWorkersOptions; mutated .wrangler/state) · Playwright spec
 #   DISCOVERY (smoke/visual/responsive/shell) · visual comparator (a prototype that differs from the
 #   build must RED; run in a real browser) · responsive scope (a mobile target must RED) ·
@@ -169,12 +170,35 @@ printf 'export const canaryType: number = "not a number";\n' > "$TSCONFIG_SBX/ty
 expect_red "tsc -b (type error inside a referenced package)" "type_error.ts.*TS2322" pnpm tsc -b
 rm -f "$TSCONFIG_SBX/type_error.ts"
 
-# --- 7) madge (circular deps inside a package) --------------------------------------------------------------
+# --- 7) madge (circular deps inside a package; relative AND through the package's path alias) --------------
 mkdir -p "packages/extension/src/$SBX"
 printf 'import "./cycle_b";\nexport const a = 1;\n' > "packages/extension/src/$SBX/cycle_a.ts"
 printf 'import "./cycle_a";\nexport const b = 1;\n' > "packages/extension/src/$SBX/cycle_b.ts"
-expect_red "madge (circular deps in packages/*/src)" "cycle_a.ts" pnpm madge --circular --extensions ts,tsx $PACKAGE_SRC_ROOTS
+expect_red "madge (circular deps in packages/*/src)" "cycle_a.ts" node .pandacorp/check-cycles.mjs
 rm -f "packages/extension/src/$SBX/cycle_a.ts" "packages/extension/src/$SBX/cycle_b.ts"
+ALIAS=$(node -e '
+const fs = require("fs"), path = require("path");
+const strip = (t) => t.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, s) => s ?? "").replace(/,(\s*[}\]])/g, "$1");
+const seen = new Set();
+function paths(file) {
+  if (!fs.existsSync(file) || seen.has(file)) return {};
+  seen.add(file);
+  const c = JSON.parse(strip(fs.readFileSync(file, "utf8")));
+  const ext = [c.extends ?? []].flat().filter((e) => e.startsWith("."));
+  return Object.assign({}, ...ext.map((e) => paths(path.resolve(path.dirname(file), e))), c.compilerOptions?.paths ?? {});
+}
+const p = paths("packages/extension/tsconfig.json");
+const key = Object.keys(p).find((k) => k.endsWith("/*") && p[k].some((t) => /src\/\*$/.test(t)));
+process.stdout.write(key ? key.slice(0, -1) : "");
+')
+if [ -n "$ALIAS" ]; then
+  printf 'import "%s%s/alias_b";\nexport const a = 1;\n' "$ALIAS" "$SBX" > "packages/extension/src/$SBX/alias_a.ts"
+  printf 'import "%s%s/alias_a";\nexport const b = 1;\n' "$ALIAS" "$SBX" > "packages/extension/src/$SBX/alias_b.ts"
+  expect_red "madge (cycle through the package path alias $ALIAS)" "alias_a.ts" node .pandacorp/check-cycles.mjs
+  rm -f "packages/extension/src/$SBX/alias_a.ts" "packages/extension/src/$SBX/alias_b.ts"
+else
+  echo "• canary: gate 'madge (alias cycle)' skipped — packages/extension/tsconfig.json declares no src path alias."
+fi
 
 # --- 8) vitest — a failing test in the Workers-pool project AND in a Node project -----------------------
 mkdir -p "packages/api/src/$SBX/_tests" "packages/shared/src/$SBX/_tests"
@@ -331,6 +355,43 @@ PY
   restore_all
 else
   rot "visual (e2e/routes.ts ORACLE.prototype missing or not found)"
+fi
+# Computed styles (L1/L2): a color change on a referenced component must be named by the
+# property comparison (small text areas stay under the per-slice pixel threshold).
+COMPUTED=$(node -e 'const s=require("fs").readFileSync("e2e/routes.ts","utf8");const m=/computedStyles:\s*"([^"]+)"/.exec(s);process.stdout.write(m?m[1]:"")')
+if [ -n "$COMPUTED" ] && [ -f "$COMPUTED" ] && [ -n "$PROTO" ] && [ -f "$PROTO" ]; then
+  backup "$PROTO"
+  python3 - "$PROTO" "$COMPUTED" <<'PY'
+import json, sys
+proto, computed = sys.argv[1:3]
+components = json.load(open(computed))["components"]
+selector = next(c["selector"] for c in components.values() if c["route"].startswith("#"))
+s = open(proto).read()
+rule = "<style>" + selector + "{color:rgb(1, 2, 3) !important}</style>"
+s = s.replace("</head>", rule + "</head>", 1)
+open(proto, "w").write(s)
+PY
+  expect_red "visual (computed style drift on a referenced component)" "computed style: .* color" pnpm exec playwright test e2e/visual.spec.ts
+  restore_all
+else
+  echo "• canary: gate 'visual (computed styles)' skipped — no ORACLE.computedStyles in e2e/routes.ts."
+fi
+# axe (L4): an unnamed button in the popup is a critical violation on the build capture.
+POPUP_HTML=packages/extension/src/entrypoints/popup/index.html
+if [ -f "$POPUP_HTML" ]; then
+  backup "$POPUP_HTML"
+  python3 - "$POPUP_HTML" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read().replace("<body>", "<body><button></button>", 1)
+open(p, "w").write(s)
+PY
+  node e2e/ext-server.mjs build >/dev/null 2>&1
+  expect_red "visual (axe critical violation on the build)" "axe: button-name" pnpm exec playwright test e2e/visual.spec.ts
+  restore_all
+  node e2e/ext-server.mjs build >/dev/null 2>&1
+else
+  echo "• canary: gate 'visual (axe)' skipped — no popup entrypoint at $POPUP_HTML."
 fi
 if [ -f .pandacorp/status.yaml ]; then
   backup .pandacorp/status.yaml

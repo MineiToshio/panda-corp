@@ -9,6 +9,7 @@
       "!docs",
       "!.pandacorp",
       "!**/*.py",
+      "!**/*.md",
       "!**/.output",
       "!**/.wxt",
       "!**/.wrangler",

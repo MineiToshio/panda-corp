@@ -25,7 +25,7 @@ export interface E2eRuntime {
 }
 
 /** Reads the e2e runtime record; fail-closed when the build step did not run. */
-function e2eRuntime(): E2eRuntime {
+export function e2eRuntime(): E2eRuntime {
   const file = resolve(".pandacorp/run/e2e-api.json");
   try {
     return JSON.parse(readFileSync(file, "utf8")) as E2eRuntime;

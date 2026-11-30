@@ -71,6 +71,35 @@
         "route": "",
         "profile": "native-chrome-action-or-notification"
       }
+    },
+    {
+      "key": "frd-04-site/landing",
+      "frd_slug": "frd-04-site",
+      "state_id": "landing",
+      "viewports": [
+        {
+          "width": 1280,
+          "height": 900
+        },
+        {
+          "width": 375,
+          "height": 900
+        }
+      ],
+      "themes": [
+        "light"
+      ],
+      "masks": [],
+      "prototype": {
+        "route": "docs/frds/frd-04-site/mocks/landing.html#landing",
+        "actions": [],
+        "capture": "full",
+        "source": "mock"
+      },
+      "build": {
+        "route": "/",
+        "profile": "static-site"
+      }
     }
   ]
 }

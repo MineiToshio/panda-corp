@@ -2,9 +2,10 @@
 // template (DR-059) — replaces stack A's prod-server.mjs. Two commands:
 //
 //   node e2e/ext-server.mjs build   picks a free loopback port for the API, records it in
-//                                   .pandacorp/run/e2e-api.json and builds the extension with
+//                                   .pandacorp/run/e2e-api.json, builds the extension with
 //                                   `wxt build --mode e2e` (WXT_API_ORIGIN=http://127.0.0.1:<port>),
-//                                   output packages/extension/.output/chrome-mv3-e2e.
+//                                   output packages/extension/.output/chrome-mv3-e2e, and runs the
+//                                   API package's `build:site` script when present (static pages).
 //   node e2e/ext-server.mjs serve   (Playwright webServer) creates a FRESH throwaway Wrangler state
 //                                   directory OUTSIDE the repository, applies every D1 migration to
 //                                   it, loads e2e/fixtures/seed.sql when present, then runs
@@ -60,6 +61,10 @@ async function build() {
   execFileSync("pnpm", ["--filter", "extension", "exec", "wxt", "build", "--mode", "e2e"], {
     stdio: "inherit",
     env: { ...process.env, WXT_API_ORIGIN: origin },
+  });
+  // Worker static assets (public pages) are built by the API package's optional `build:site` script.
+  execFileSync("pnpm", ["--filter", "api", "run", "--if-present", "build:site"], {
+    stdio: "inherit",
   });
   const extensionPath = resolve("packages/extension/.output/chrome-mv3-e2e");
   if (!existsSync(join(extensionPath, "manifest.json"))) {

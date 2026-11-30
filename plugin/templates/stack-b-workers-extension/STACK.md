@@ -4,14 +4,15 @@
 
 Installation guide for `/pandacorp:architecture` (BL-0339). Use case: a **Chrome MV3 extension** with its own small **edge API** on Cloudflare Workers (D1 for data), sharing rules and contracts between both sides. It is a variant of golden path B (Hono) deployed to Workers instead of a container, with D1 instead of Postgres. A headless Node + Postgres service stays on `stack-b-hono/`; a web app stays on stack A.
 
-This stack ships its **canonical gate harness** (DR-059): installed byte-for-byte, conformance-checked by `/pandacorp:upgrade`, proven by `verify.sh --canary` (DR-079). The harness was proven on the fixture monorepo `plugin/scripts/fixtures/stack-b-workers-extension/` by `plugin/scripts/test-stack-b-workers-extension-harness.sh` (full `verify.sh` green, 32/32 canary checks RED on the negative corpus).
+This stack ships its **canonical gate harness** (DR-059): installed byte-for-byte, conformance-checked by `/pandacorp:upgrade`, proven by `verify.sh --canary` (DR-079). The harness was proven on the fixture monorepo `plugin/scripts/fixtures/stack-b-workers-extension/` by `plugin/scripts/test-stack-b-workers-extension-harness.sh` (full `verify.sh` green, 35/35 canary checks RED on the negative corpus). `verify.sh` itself is DERIVED from stack A's canonical gate by `plugin/scripts/derive-stack-b-workers-extension-verify.py`; re-run it after any stack A change (the harness test fails on drift).
 
 ## Layout (the gate depends on it — fail-closed)
 
 ```
 pnpm-workspace.yaml          packages: [packages/*]; allowBuilds for esbuild + workerd
 package.json                 root devDependencies: biome, typescript, vitest, knip, madge, tsx,
-                             @playwright/test, pixelmatch@7, pngjs, @types/pngjs, @types/node
+                             @playwright/test, @axe-core/playwright, pixelmatch@7, pngjs,
+                             @types/pngjs, @types/node
 tsconfig.base.json           strict + noUncheckedIndexedAccess, moduleResolution bundler
 tsconfig.json                { "files": [], "references": [shared, api, extension, e2e] }  ← `tsc -b`
 vitest.config.ts             pandacorpWorkspaceVitest({...}) from .pandacorp/vitest-policy.ts
@@ -31,14 +32,14 @@ e2e/                         VERBATIM set + project-owned routes.ts and fixtures
 
 ## Installation (pin at the install point — DR-102 + SEC-4 cooldown)
 
-Resolve every version with `resolve-versions.mjs` (≥ 7 days old, exact pins). Versions the harness was proven with (2026-11-30): hono 4.13.20, drizzle-orm 0.45.4, drizzle-kit 0.31.11, wrangler 4.166.0, `@cloudflare/vitest-plugin` 1.9.0 (renamed from `@cloudflare/vitest-pool-workers` 2026-08-19; same configuration API, exported as `cloudflareTest`/`readD1Migrations`), `@cloudflare/workers-types` 5.20261122.2, vitest 5.1.1, wxt 0.21.5, preact 11.2.0, `@preact/preset-vite` 2.10.6, typescript 7.0.2, biome 2.6.8, knip 6.48.0, madge 8.0.0, tsx 4.23.15, `@playwright/test` 1.65.1, pixelmatch 7.1.0 (the design's 7.x semantics), pngjs 7.0.0, zod 4.6.6. Then `pnpm exec playwright install chromium`.
+Resolve every version with `resolve-versions.mjs` (≥ 7 days old, exact pins). Versions the harness was proven with (2026-11-30): hono 4.13.20, drizzle-orm 0.45.4, drizzle-kit 0.31.11, wrangler 4.166.0, `@cloudflare/vitest-plugin` 1.9.0 (renamed from `@cloudflare/vitest-pool-workers` 2026-08-19; same configuration API, exported as `cloudflareTest`/`readD1Migrations`), `@cloudflare/workers-types` 5.20261122.2, vitest 5.1.1, wxt 0.21.5, preact 11.2.0, `@preact/preset-vite` 2.10.6, typescript 7.0.2, biome 2.6.8, knip 6.48.0, madge 8.0.0, tsx 4.23.15, `@playwright/test` 1.65.1, `@axe-core/playwright` 4.14.0, pixelmatch 7.1.0 (the design's 7.x semantics), pngjs 7.0.0, zod 4.6.6. Then `pnpm exec playwright install chromium`.
 
 ## Canonical files (VERBATIM — never hand-edit in a project; back-port fixes here, DR-076)
 
 | Template | Installed at |
 |---|---|
 | `verify.sh`, `canary.sh` | `.pandacorp/` (mode 755) |
-| `check-migrations.mjs`, `check-seeds.mjs`, `check-manifest.mjs`, `vitest-policy.ts` | `.pandacorp/` |
+| `check-migrations.mjs`, `check-seeds.mjs`, `check-manifest.mjs`, `check-cycles.mjs`, `vitest-policy.ts` | `.pandacorp/` |
 | `biome.json`, `knip.json` | repository root |
 | `e2e/playwright.config.ts` | `playwright.config.ts` (root) |
 | `e2e/{smoke,shell,visual,responsive}.spec.ts`, `e2e/{_extension,_types}.ts`, `e2e/ext-server.mjs`, `e2e/tsconfig.json` | `e2e/` |
@@ -60,16 +61,16 @@ Also install the shared overlay helpers verify.sh calls (`green-stamp.sh`, `doc-
 
 ## The gate — what `verify.sh` runs (fail-closed, DR-059)
 
-`structure-guard` → `live-data-asserts` (advisory) → `data-layer` → `api-error-contract` → `doc-lint` → `residual-ambiguity` → `biome` → `tsc` (`-b`) → `knip` (workspaces) → `madge` (`packages/*/src`) → `migration-drift` → `seed-validate` → `manifest` (production `wxt build` + policy check) → `vitest` (root projects; shuffled with a recorded seed; `--since <sha>` → `--changed`) → `playwright` → `database-clean` (static persist scan + `.wrangler/state` fingerprint unchanged). `--light` skips `manifest`, `vitest` and `playwright`. All shared flags (`--since/--only/--files/--tests/--light/--affected/--diagnose-unit/--report-all`), the gate report, host slot, ledger, owner exclusions and green stamp behave exactly as in stack A.
+`structure-guard` → `live-data-asserts` (advisory) → `data-layer` → `api-error-contract` → `doc-lint` → `residual-ambiguity` → `biome` (code and JSON; markdown is out of Biome's scope, `doc-lint` owns it, so the managed AGENTS/CLAUDE/README never red the gate) → `tsc` (`-b`) → `knip` (workspaces) → `madge` (`check-cycles.mjs`: madge's API per package with the tsconfig path aliases such as WXT's `@/` and every workspace subpath export resolved; an unresolved local import is RED, because the madge CLI silently skips them and misses alias cycles) → `migration-drift` → `seed-validate` → `manifest` (production `wxt build` + policy check) → `vitest` (root projects; shuffled with a recorded seed; `--since <sha>` → `--changed`) → `playwright` → `database-clean` (static persist scan + `.wrangler/state` fingerprint unchanged). `--light` skips `manifest`, `vitest` and `playwright`. All shared flags (`--since/--only/--files/--tests/--light/--affected/--diagnose-unit/--report-all`), the gate report, host slot, ledger, owner exclusions and green stamp behave exactly as in stack A.
 
 **Browser gates.** `node e2e/ext-server.mjs build` (fresh loopback port, `wxt build --mode e2e`) runs on every gate; Playwright's webServer is `ext-server.mjs serve`: `wrangler dev` on a throwaway state directory outside the repository with every D1 migration applied and `e2e/fixtures/seed.sql` loaded. Each test gets a fresh persistent Chromium profile with the extension loaded; a router serves the declared host pages from fixtures and aborts any other external request (no live store access).
 - **smoke** (DR-055): the service worker registers; each `HOST_PAGES` mount attaches and renders its Shadow DOM, the ready selector shows, no console/page error, no request escapes the router. Empty `HOST_PAGES` is RED.
 - **shell** (DR-075): each mount exactly once after the page settles; the popup renders its ready landmark.
-- **visual** (DR-056): every recipe in the design's `oracle-states.json` — the prototype (route + actions) vs the build (profile page or popup, Shadow-DOM mount attached first), same viewport/theme/masks, pixelmatch per 900 px slice (threshold 0.1, anti-aliasing ignored, ≤ 0.5 %). Unknown profiles are RED; Chrome-owned surfaces are declared in `ORACLE.nonVisualProfiles` with a reason. The oracle is the live prototype, so there are no blessed snapshots to maintain.
+- **visual** (DR-056): every recipe in the design's `oracle-states.json`, in every viewport × theme frame — the prototype (a `#hash` route on `ORACLE.prototype`, or a repository-relative mock file such as an FRD mock for a public page) vs the build at its profile: a host fixture page with the Shadow-DOM mount attached, the popup, or a **static `site` page** served by the Worker's static assets under `wrangler dev` (plain browser context, `javaScriptEnabled: false` for no-JS pages; the API package's optional `build:site` script runs in `ext-server.mjs build`). Each frame checks **L1/L2 computed styles** when `ORACLE.computedStyles` points at the design's `computed-styles.json` (every component whose `route` is the recipe's route, root + children, prototype vs build: typography, paint, display and dimensions exact; padding, margin, gap, radius, shadow and offsets within 1 px; visible in the prototype but absent in the build is RED), **L3 pixels** (pixelmatch per 900 px slice, threshold 0.1, anti-aliasing ignored, ≤ 0.5 %) and **L4 axe** (`@axe-core/playwright`, WCAG 2.0/2.1/2.2 A+AA, 0 serious/critical; the mount only for content scripts; a no-JS page is analysed on its replayed no-JS DOM). Unknown profiles and missing mock files are RED; Chrome-owned surfaces are declared in `ORACLE.nonVisualProfiles` with a reason. The oracle is the live prototype, so there are no blessed snapshots to maintain. Compared with stack A this is a superset: stack A diffs blessed snapshots and runs axe only for target size; it has no computed-style comparison. Keyboard/focus journeys stay in the project's own feature specs.
 - **responsive** (DR-074): DECLARED desktop-only — RED if `target_platforms` is not `desktop`.
 - **hydration**: N/A (no server-rendered forms). **Header scan**: N/A for the extension; the API's headers are asserted in its route tests.
 
-`e2e/routes.ts` (project-owned) declares `HOST_PAGES` (`{id, url, fixture, mounts, ready}`), `POPUP` (`{path, ready}`) and `ORACLE` (`{states, prototype, query, profiles, nonVisualProfiles, prepare?, act?}`); `prepare`/`act` seed a recipe's scenario and perform its build actions.
+`e2e/routes.ts` (project-owned) declares `HOST_PAGES` (`{id, url, fixture, mounts, ready}`), `POPUP` (`{path, ready}`) and `ORACLE` (`{states, prototype, query, profiles, nonVisualProfiles, computedStyles?, axeTags?, prepare?, act?}`); a profile is `{page, mount}`, `{popup: true}` or `{site: true, javaScriptEnabled?}`; `prepare`/`act` seed a recipe's scenario and perform its build actions. Static pages: wrangler `assets: { directory: "./public" }` in `packages/api/wrangler.jsonc`, built by `packages/api`'s `build:site` script (output gitignored).
 
 ## CI / deploy
 
