@@ -26,7 +26,8 @@
 #   manifest (unreviewed permission; MV3 version 2) · computed styles (sub-pixel property drift) ·
 #   axe (critical violation on the build) · database-clean (persisted storage option;
 #   cloudflareTest without pandacorpWorkersOptions; mutated .wrangler/state) · Playwright spec
-#   DISCOVERY (smoke/visual/responsive/shell) · visual comparator (a prototype that differs from the
+#   DISCOVERY (smoke/visual/responsive/shell) · surfaces (pending at close-out / at phase release; stale,
+#   double-declared or unmatched pending entries) · visual comparator (a prototype that differs from the
 #   build must RED; run in a real browser) · responsive scope (a mobile target must RED) ·
 #   doc-lint `.env.example` per-variable descriptions (CONV-16).
 set -uo pipefail   # NOT `-e`: these gates are SUPPOSED to fail here; we check their exit codes ourselves.
@@ -398,6 +399,35 @@ if [ -f .pandacorp/status.yaml ]; then
   sed -i.bak -E 's/^target_platforms:.*/target_platforms: responsive/' .pandacorp/status.yaml && rm -f .pandacorp/status.yaml.bak
   expect_red "responsive (mobile/responsive target on a desktop-only harness)" "desktop-only" pnpm exec playwright test e2e/responsive.spec.ts
   restore_all
+fi
+
+# --- 15b) surfaces — the incremental-landing contract (BL-0341) is fail-closed at the end ---------------
+# A pending surface is appended to the project's e2e/routes.ts for one run each, then restored.
+FIRST_STATE=$(node -e 'const s=require("fs").readFileSync("e2e/routes.ts","utf8");const m=/states:\s*"([^"]+)"/.exec(s);const o=JSON.parse(require("fs").readFileSync(m[1],"utf8"));process.stdout.write(o.states[0].key)' 2>/dev/null)
+FIRST_PROFILE=$(node -e 'const s=require("fs").readFileSync("e2e/routes.ts","utf8");const m=/states:\s*"([^"]+)"/.exec(s);const o=JSON.parse(require("fs").readFileSync(m[1],"utf8"));process.stdout.write(o.states[0].build.profile)' 2>/dev/null)
+if [ -n "$FIRST_STATE" ] && [ -n "$FIRST_PROFILE" ]; then
+  pend() { backup e2e/routes.ts; printf '\n%s\n' "$1" >> e2e/routes.ts; }
+  pend "ORACLE.pendingStates = { ...(ORACLE.pendingStates ?? {}), \"$FIRST_STATE\": \"WO-canary\" };"
+  expect_red "surfaces (pending surface at build close-out)" "completeness required by PANDACORP_REQUIRE_COMPLETE_SURFACES" \
+    env PANDACORP_REQUIRE_COMPLETE_SURFACES=1 node --import tsx .pandacorp/check-surfaces.mjs
+  backup .pandacorp/status.yaml
+  sed -i.bak -E 's/^phase:.*/phase: release/' .pandacorp/status.yaml && rm -f .pandacorp/status.yaml.bak
+  expect_red "surfaces (pending surface at phase: release)" "completeness required by phase: release" \
+    node --import tsx .pandacorp/check-surfaces.mjs
+  restore_all
+  pend "ORACLE.pendingProfiles = { ...(ORACLE.pendingProfiles ?? {}), \"__canary_stale__\": \"WO-canary\" };"
+  expect_red "surfaces (stale pending profile)" "__canary_stale__.*stale" node --import tsx .pandacorp/check-surfaces.mjs
+  restore_all
+  pend "ORACLE.pendingProfiles = { ...(ORACLE.pendingProfiles ?? {}), \"$FIRST_PROFILE\": \"WO-canary\" };"
+  if grep -Eq "\"$FIRST_PROFILE\":" e2e/routes.ts; then
+    expect_red "surfaces (profile both mapped and pending)" "also mapped in ORACLE.profiles" node --import tsx .pandacorp/check-surfaces.mjs
+  fi
+  restore_all
+  pend "ORACLE.pendingStates = { ...(ORACLE.pendingStates ?? {}), \"__canary__/missing\": \"WO-canary\" };"
+  expect_red "surfaces (pending state key matching no oracle state)" "__canary__/missing.*stale" node --import tsx .pandacorp/check-surfaces.mjs
+  restore_all
+else
+  rot "surfaces (cannot read the oracle through e2e/routes.ts ORACLE.states)"
 fi
 
 # --- 16) doc-lint `.env.example` descriptions (CONV-16) ----------------------------------------------------------

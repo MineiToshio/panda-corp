@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import { mountedShadowHosts, test } from "./_extension";
-import { HOST_PAGES } from "./routes";
+import { HOST_PAGES, ORACLE, POPUP } from "./routes";
 
 /**
  * Preview Smoke Gate (DR-055) for an MV3 extension — VERBATIM stack template (DR-059).
@@ -18,6 +18,13 @@ test("extension loads: service worker registered", async ({ context, extensionId
 });
 
 test("host pages declared", () => {
+  // BL-0341: before the first content-script surface lands, declared pending surfaces stand in for
+  // host pages; the surfaces stage makes every pending declaration RED at build close-out.
+  const pending =
+    Object.keys(ORACLE.pendingProfiles ?? {}).length +
+    Object.keys(ORACLE.pendingStates ?? {}).length +
+    (POPUP.pending ? 1 : 0);
+  if (HOST_PAGES.length === 0 && pending > 0) return;
   expect(
     HOST_PAGES.length,
     "declare at least one store page fixture in e2e/routes.ts",

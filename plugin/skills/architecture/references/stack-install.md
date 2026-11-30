@@ -50,7 +50,7 @@ banner is removed and DR-105's nota updated), continue exactly as for stack A.
 
 Copy `templates/stack-<chosen>/biome.json` and `knip.json` to the project root, and `{verify.sh,canary.sh}` to
 `.pandacorp/` (for `stack-b-workers-extension` also `check-migrations.mjs`, `check-seeds.mjs`, `check-manifest.mjs`,
-`check-cycles.mjs` and `vitest-policy.ts` to `.pandacorp/`; its STACK.md table is the complete verbatim set). They carry the MAXIMUM fail-closed config (`react`/`next`/`test` domains, the `a11y` group,
+`check-cycles.mjs`, `check-surfaces.mjs` and `vitest-policy.ts` to `.pandacorp/`; its STACK.md table is the complete verbatim set). They carry the MAXIMUM fail-closed config (`react`/`next`/`test` domains, the `a11y` group,
 hard-enforcement rules at **error**, `noExcessiveCognitiveComplexity: "error"`, the dead-code/circular/smoke/visual
 gates). The STACK.md hard-enforcement section and Library conventions are the rationale.
 

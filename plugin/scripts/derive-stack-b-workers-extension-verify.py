@@ -49,7 +49,7 @@ sub("""# Canonical MAXIMUM fail-closed gate (DR-059) for the Next.js stack.
 # the built extension (e2e/ext-server.mjs) instead of a Next production server.""")
 
 sub('KNOWN_GATES="live-data-asserts structure-guard data-layer api-error-contract doc-lint residual-ambiguity biome tsc knip madge vitest playwright"',
-    'KNOWN_GATES="live-data-asserts structure-guard data-layer api-error-contract doc-lint residual-ambiguity biome tsc knip madge migration-drift seed-validate manifest vitest playwright"')
+    'KNOWN_GATES="live-data-asserts structure-guard data-layer api-error-contract doc-lint residual-ambiguity biome tsc knip madge migration-drift seed-validate manifest surfaces vitest playwright"')
 sub("""        playwright) ;;
         vitest) [ "${#SCOPE_TESTS_ARR[@]}" -gt 0 ] && ONLY_GATES="$ONLY_GATES,vitest" ;;""",
 """        playwright|manifest) ;;
@@ -274,7 +274,12 @@ gate_manifest() {
   pnpm --filter extension exec wxt build || return $?
   node .pandacorp/check-manifest.mjs
 }
-run_cheap_gate manifest pathlist gate_manifest""")
+run_cheap_gate manifest pathlist gate_manifest
+
+# --- Surface completeness (BL-0341 incremental landing) — pending surfaces are allowed while the
+# build lands in waves and RED at build close-out (PANDACORP_REQUIRE_COMPLETE_SURFACES=1) and at
+# phase: release; an invalid or stale pending declaration is always RED.
+run_cheap_gate surfaces pathlist node --import tsx .pandacorp/check-surfaces.mjs""")
 
 sub("""# `--report-all`: all 9 cheap gates above""", """# `--report-all`: all cheap gates above""")
 

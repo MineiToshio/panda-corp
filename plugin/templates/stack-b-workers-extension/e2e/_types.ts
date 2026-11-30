@@ -25,6 +25,12 @@ export interface PopupPage {
   path: string;
   /** Selector that must be visible once the popup rendered. */
   ready: string;
+  /**
+   * Incremental landing (BL-0341): set while the popup is not built yet, with the work order that
+   * builds it. The shell popup check is reported pending instead of run; the `surfaces` stage
+   * fails the gate once completeness is required (build close-out, `phase: release`).
+   */
+  pending?: string;
 }
 
 /** How one `oracle-states.json` build profile is reached in the build. */
@@ -75,6 +81,18 @@ export interface OracleConfig {
   profiles: Record<string, OracleProfile>;
   /** Profiles that are not pixel-compared, each with the reason (Chrome-owned surfaces...). */
   nonVisualProfiles: Record<string, string>;
+  /**
+   * Incremental landing (BL-0341): oracle build profiles whose surface is not built yet, each with
+   * the work order that builds it. Their states are reported pending, not compared. A profile is
+   * either mapped in `profiles` or pending, never both; the entry is removed by the work order that
+   * builds the surface. Allowed during implementation; must be empty at build close-out.
+   */
+  pendingProfiles?: Record<string, string>;
+  /**
+   * Incremental landing (BL-0341): oracle states of a MAPPED profile that are not built yet (exact
+   * state key, or a prefix ending in "/" such as "frd-08-wrong-match/"), each with its work order.
+   */
+  pendingStates?: Record<string, string>;
   /** Seeds the scenario before navigation (storage, API doubles). */
   prepare?: (page: Page, state: OracleState) => Promise<void>;
   /** Performs the recipe's build actions after the mount is ready. */

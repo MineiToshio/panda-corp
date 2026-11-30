@@ -28,6 +28,13 @@ for (const hostPage of HOST_PAGES) {
 }
 
 test("shell · popup renders", async ({ context, extensionId, observed }) => {
+  // BL-0341: an unbuilt popup is reported pending (the surfaces stage enforces it at close-out).
+  if (POPUP.pending) {
+    test
+      .info()
+      .annotations.push({ type: "pending-surface", description: `popup: ${POPUP.pending}` });
+    return;
+  }
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/${POPUP.path}`);
   await expect(page.locator(POPUP.ready).first()).toBeVisible();

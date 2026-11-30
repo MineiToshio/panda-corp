@@ -268,7 +268,7 @@ fi
 
 # The canonical sub-gate names — the SAME strings the gate report's `name` field carries, so the
 # engine can feed a report's failing sub-gate straight back in as `--only=<name>`.
-KNOWN_GATES="live-data-asserts structure-guard data-layer api-error-contract doc-lint residual-ambiguity biome tsc knip madge migration-drift seed-validate manifest vitest playwright"
+KNOWN_GATES="live-data-asserts structure-guard data-layer api-error-contract doc-lint residual-ambiguity biome tsc knip madge migration-drift seed-validate manifest surfaces vitest playwright"
 # DR-146 `--light`: derived from KNOWN_GATES (one list, never a second hand-kept copy) — every cheap
 # gate, vitest only for an explicit `--tests` list, never Playwright. `--only` would make the meaning
 # of the run ambiguous, so the combination is refused below (fail-closed), never resolved silently.
@@ -1290,6 +1290,11 @@ gate_manifest() {
   node .pandacorp/check-manifest.mjs
 }
 run_cheap_gate manifest pathlist gate_manifest
+
+# --- Surface completeness (BL-0341 incremental landing) — pending surfaces are allowed while the
+# build lands in waves and RED at build close-out (PANDACORP_REQUIRE_COMPLETE_SURFACES=1) and at
+# phase: release; an invalid or stale pending declaration is always RED.
+run_cheap_gate surfaces pathlist node --import tsx .pandacorp/check-surfaces.mjs
 
 # `--report-all`: all cheap gates above have now run and reported independently — abort ONCE,
 # here, with the aggregate verdict, instead of at the first one (vitest/Playwright never run on a

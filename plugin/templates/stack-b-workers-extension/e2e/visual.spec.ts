@@ -62,6 +62,18 @@ function loadStates(): OracleState[] {
   return (JSON.parse(readFileSync(path, "utf8")) as { states: OracleState[] }).states;
 }
 const STATES = loadStates();
+const PENDING_PROFILES = ORACLE.pendingProfiles ?? {};
+const PENDING_STATES = ORACLE.pendingStates ?? {};
+
+/** The pending declaration covering a state (BL-0341 incremental landing), if any. */
+function pendingReason(state: OracleState): string | undefined {
+  const byProfile = PENDING_PROFILES[state.build.profile];
+  if (byProfile) return `profile ${state.build.profile}: ${byProfile}`;
+  const key = Object.keys(PENDING_STATES).find((k) =>
+    k.endsWith("/") ? state.key.startsWith(k) : state.key === k,
+  );
+  return key ? `${key}: ${PENDING_STATES[key]}` : undefined;
+}
 
 function loadComputed(): ComputedReference | null {
   if (!ORACLE.computedStyles || !existsSync(resolve(ORACLE.computedStyles))) return null;
@@ -89,10 +101,13 @@ test("visual oracle present", () => {
   );
   expect(STATES.length, "oracle-states.json declares no state").toBeGreaterThan(0);
   const unknown = STATES.filter(
-    (s) => !ORACLE.profiles[s.build.profile] && !ORACLE.nonVisualProfiles[s.build.profile],
+    (s) =>
+      !ORACLE.profiles[s.build.profile] &&
+      !ORACLE.nonVisualProfiles[s.build.profile] &&
+      !PENDING_PROFILES[s.build.profile],
   ).map((s) => `${s.key} (${s.build.profile})`);
   expect(unknown, "oracle profiles not mapped in e2e/routes.ts ORACLE").toEqual([]);
-  const missingMocks = STATES.filter((s) => ORACLE.profiles[s.build.profile])
+  const missingMocks = STATES.filter((s) => ORACLE.profiles[s.build.profile] && !pendingReason(s))
     .map((s) => prototypeFile(s.prototype.route))
     .filter((file) => !existsSync(resolve(file)));
   expect(missingMocks, "prototype/mock files referenced by the oracle").toEqual([]);
@@ -373,9 +388,20 @@ async function buildPage(context: BrowserContext, profile: OracleProfile): Promi
   return plain.newPage();
 }
 
+const PENDING = STATES.flatMap((s) => {
+  const reason = pendingReason(s);
+  return reason ? [`${s.key} — ${reason}`] : [];
+});
+test("visual pending surfaces (reported, enforced by the surfaces stage)", () => {
+  test
+    .info()
+    .annotations.push(...PENDING.map((description) => ({ type: "pending-surface", description })));
+  expect(PENDING.length).toBeGreaterThanOrEqual(0);
+});
+
 for (const state of STATES) {
   const profile = ORACLE.profiles[state.build.profile];
-  if (!profile) continue;
+  if (!profile || pendingReason(state)) continue;
   test(`visual · ${state.key}`, async ({ context, extensionId, observed }, testInfo) => {
     const failures: string[] = [];
     for (const frame of framesOf(state)) {

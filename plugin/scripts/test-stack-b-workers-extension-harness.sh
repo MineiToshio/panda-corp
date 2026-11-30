@@ -13,6 +13,8 @@
 # the pristine managed overlay markdown (AGENTS.md, CLAUDE.md, README.md from templates/shared/) sits
 # at the fixture root, so a Biome scope that formats markdown goes RED here; the madge CLI is shown
 # to MISS a cycle through the WXT `@/` alias that check-cycles.mjs catches.
+# BL-0341 addition: a surface declared pending (popup) lands green with its states reported, not
+# compared, and the surfaces stage is RED for it once completeness is required (close-out).
 # Needs network for the first install (pnpm store, Chromium). Exit 0 = proven, 1 = failed.
 set -euo pipefail
 
@@ -38,7 +40,7 @@ cd "$WORK"
 mkdir -p .pandacorp e2e
 mv pandacorp-status.yaml .pandacorp/status.yaml
 install_verbatim() { cp "$1" "$2"; cmp -s "$1" "$2" || fail "not byte-identical: $2"; }
-for f in verify.sh canary.sh check-migrations.mjs check-seeds.mjs check-manifest.mjs check-cycles.mjs vitest-policy.ts; do
+for f in verify.sh canary.sh check-migrations.mjs check-seeds.mjs check-manifest.mjs check-cycles.mjs check-surfaces.mjs vitest-policy.ts; do
   install_verbatim "$TEMPLATE/$f" ".pandacorp/$f"
 done
 chmod +x .pandacorp/verify.sh .pandacorp/canary.sh
@@ -123,7 +125,7 @@ import json, sys
 report = json.load(open('.pandacorp/run/gate-report.json'))
 want = ['structure-guard', 'live-data-asserts', 'data-layer', 'api-error-contract', 'doc-lint',
         'residual-ambiguity', 'biome', 'tsc', 'knip', 'madge', 'migration-drift', 'seed-validate',
-        'manifest', 'vitest', 'playwright', 'database-clean']
+        'manifest', 'surfaces', 'vitest', 'playwright', 'database-clean']
 got = {g['name']: g['exit'] for g in report['subgates']}
 missing = [n for n in want if got.get(n) != 0]
 if report['scope'] != 'full' or report['green'] is not True or missing:
@@ -131,6 +133,26 @@ if report['scope'] != 'full' or report['green'] is not True or missing:
     sys.exit(1)
 print('✓ full verify.sh green: ' + ', '.join(want))
 PY
+
+# --- BL-0341 incremental landing: an unbuilt popup declared pending lands green, then reds at close-out --
+cp e2e/routes.ts "$LOGS/routes.ts.orig"
+cat >> e2e/routes.ts <<'TS'
+
+POPUP.pending = "WO-harness-popup";
+ORACLE.pendingProfiles = { "chrome-action-popup": "WO-harness-popup" };
+delete ORACLE.profiles["chrome-action-popup"];
+TS
+node --import tsx .pandacorp/check-surfaces.mjs >"$LOGS/surfaces.log" 2>&1 || { cat "$LOGS/surfaces.log"; fail "surfaces stage red on a valid pending declaration"; }
+grep -q "pending profile chrome-action-popup" "$LOGS/surfaces.log" || fail "surfaces stage did not report the pending popup"
+pnpm exec playwright test e2e/smoke.spec.ts e2e/shell.spec.ts e2e/visual.spec.ts --reporter=list >"$LOGS/pending-e2e.log" 2>&1 \
+  || { tail -40 "$LOGS/pending-e2e.log"; fail "browser gates red while the popup is declared pending"; }
+if grep -Fq "visual · frd-02-popup" "$LOGS/pending-e2e.log"; then fail "a pending popup state was still compared"; fi
+if PANDACORP_REQUIRE_COMPLETE_SURFACES=1 node --import tsx .pandacorp/check-surfaces.mjs >/dev/null 2>&1; then
+  fail "a pending surface passed with completeness required (build close-out)"
+fi
+cp "$LOGS/routes.ts.orig" e2e/routes.ts
+[ -z "$(git status --porcelain)" ] || { git status --short; fail "incremental-landing probe left the tree dirty"; }
+ok "incremental landing: pending popup lands green (reported, not compared) and is RED at close-out"
 
 # --- Canary: the negative corpus must go RED ------------------------------------------------------------
 set +e

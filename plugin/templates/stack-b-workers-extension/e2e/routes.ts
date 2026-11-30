@@ -20,4 +20,8 @@ export const ORACLE: OracleConfig = {
   query: "",
   profiles: {},
   nonVisualProfiles: {},
+  // Incremental landing (BL-0341): surfaces not built yet, each with the WO that builds it; the
+  // building WO removes its entry. Must be empty at build close-out.
+  pendingProfiles: {},
+  pendingStates: {},
 };
