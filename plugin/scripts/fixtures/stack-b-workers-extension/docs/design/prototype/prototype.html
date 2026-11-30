@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture prototype</title>
+    <style>
+      body{margin:0;font:16px/1.4 sans-serif;color:#222;background:#fff}
+      .site{padding:16px;background:#f4f4f4}
+      main{padding:24px}
+      .title{margin:0 0 8px;font-size:24px}
+      .pl-panel{font:16px/1.4 sans-serif;padding:12px;border:1px solid #2b6;border-radius:8px;color:#123}
+    </style>
+  </head>
+  <body>
+    <header class="site">Buscalibre fixture</header>
+    <main>
+      <div id="product-info">
+        <h1 class="title">Mar de linternas N.03</h1>
+        <p class="price">$ 9.000</p>
+        <fx-price-panel style="display:block"><section class="pl-panel" data-verdict="good"><h2>Mar de linternas N.03</h2><p>$9.00 · good</p></section></fx-price-panel>
+      </div>
+    </main>
+    <script>
+      if (location.hash === "#popup") {
+        document.head.querySelector("style").remove();
+        document.body.innerHTML = '<main class="pl-popup"><h1>Fixture Panda</h1></main>';
+      }
+    </script>
+  </body>
+</html>

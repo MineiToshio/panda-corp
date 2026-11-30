@@ -1,0 +1,72 @@
+import type { Page } from "@playwright/test";
+
+/**
+ * Project-facing types of the extension browser gates (stack-b-workers-extension). VERBATIM stack
+ * template (DR-059); the project fills `e2e/routes.ts` with values of these types.
+ */
+
+/** One store page served from a fixture, with the extension mounts expected on it. */
+export interface HostPage {
+  /** Stable id used in test titles and by oracle profiles. */
+  id: string;
+  /** The real store URL the content script matches (served from `fixture`, never fetched live). */
+  url: string;
+  /** Repository-relative HTML fixture answering `url`. */
+  fixture: string;
+  /** Shadow-host selectors (WXT `createShadowRootUi` names) that must mount exactly once. */
+  mounts: string[];
+  /** Optional selector (pierces open shadow roots) proving the mount reached its ready state. */
+  ready?: string;
+}
+
+/** The extension popup and the selector proving it rendered. */
+export interface PopupPage {
+  /** Path inside the extension, e.g. `popup.html`. */
+  path: string;
+  /** Selector that must be visible once the popup rendered. */
+  ready: string;
+}
+
+/** How one `oracle-states.json` build profile is reached in the build. */
+export interface OracleProfile {
+  /** Host page id (from HOST_PAGES) the profile renders on. */
+  page?: string;
+  /** True when the profile is the extension popup. */
+  popup?: boolean;
+  /** Shadow host that must be attached before the capture (Shadow-DOM capture proof). */
+  mount?: string;
+}
+
+/** One oracle recipe, as written by the frozen design. */
+export interface OracleState {
+  key: string;
+  viewports: { width: number; height: number }[];
+  themes: string[];
+  masks: string[];
+  prototype: { route: string; actions: Record<string, string>[]; capture: "full" | "viewport" };
+  build: { route: string; profile: string; [extra: string]: unknown };
+}
+
+/** Visual-gate configuration owned by the project's routes.ts. */
+export interface OracleConfig {
+  /** Repository-relative path of the frozen oracle-states.json. */
+  states: string;
+  /** Repository-relative path of the live prototype HTML. */
+  prototype: string;
+  /** Query string appended to the prototype URL (demo off, host page, theme...). */
+  query: string;
+  /** Build profiles the visual gate renders. */
+  profiles: Record<string, OracleProfile>;
+  /** Profiles that are not pixel-compared, each with the reason (Chrome-owned surfaces...). */
+  nonVisualProfiles: Record<string, string>;
+  /** Seeds the scenario before navigation (storage, API doubles). */
+  prepare?: (page: Page, state: OracleState) => Promise<void>;
+  /** Performs the recipe's build actions after the mount is ready. */
+  act?: (page: Page, state: OracleState) => Promise<void>;
+  /** Max differing-pixel ratio per slice (design default 0.005). */
+  maxDiffRatio?: number;
+  /** Slice height in CSS px (design default 900). */
+  sliceHeight?: number;
+  /** pixelmatch YIQ threshold (design default 0.1). */
+  threshold?: number;
+}

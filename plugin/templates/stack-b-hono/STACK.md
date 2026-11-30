@@ -4,6 +4,8 @@
 
 > **PROVISIONAL STACK — no canonical gate harness yet (audit-20, owner decision 2026-07-01).** Unlike stack A, this guide ships no canonical `verify.sh`/lint config, so the DR-059/DR-076 conformance ("installed byte-for-byte, upgrade diffs against the template") CANNOT yet protect a project born from it. This guide describes the **gate contract in prose**; the canonical files are listed under *Pending template machinery* below and MUST be built before/with the first real project on this stack. The browser gates (smoke/visual/responsive/shell) are N/A for a headless stack — that opt-out is DECLARED here (DR-059: an opt-out is a decision, not an omission).
 
+> **Workers + D1 API with a browser extension?** Use the canonical variant `../stack-b-workers-extension/STACK.md` (BL-0339): a pnpm workspace (`packages/api` on Cloudflare Workers + Hono + D1/Drizzle, `packages/extension` on WXT + Preact MV3, `packages/shared`) with a proven `verify.sh`/`canary.sh`. This guide remains the provisional Node + Postgres service path.
+
 Installation guide for `/pandacorp:architecture`. Use case: **headless** services — webhook receivers, gateways, integrations, an API consumed by clients other than its own web UI. If the product IS a web app, its API lives in stack A's route handlers (don't spin up a separate service). Why Hono: one codebase runs on Node, Bun, Deno, Cloudflare Workers and Lambda; tiny; Zod-first middleware. Fastify is the mature Node-only alternative (heavy Node-server workloads, plugin ecosystem) the architect may propose via ADR; Elysia is not the default (it means going all-in on Bun).
 
 ## Installation (pin at the install point — DR-102 + SEC-4 cooldown)

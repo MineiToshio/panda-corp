@@ -1,0 +1,7 @@
+{
+  "permissions": ["storage"],
+  "optional_permissions": [],
+  "host_permissions": ["https://www.buscalibre.cl/*"],
+  "content_script_matches": ["https://www.buscalibre.cl/*"],
+  "web_accessible_matches": []
+}

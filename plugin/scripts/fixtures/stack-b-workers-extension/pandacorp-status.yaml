@@ -1,0 +1,3 @@
+project: "fixture-workers-extension"
+phase: implementation
+target_platforms: desktop

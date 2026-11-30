@@ -32,6 +32,7 @@ For a **headless** service: webhook receivers, gateways, integrations, an API co
 - **Vitest** with Hono's in-process `app.request()`/`testClient` (no network in unit/integration tests).
 - **Biome** (format+lint) + **pnpm**. Deploy: **container on Railway** (default) or Fly.io; Cloudflare Workers when the blueprint calls for edge.
 - Install guide: `plugin/templates/stack-b-hono/STACK.md`.
+- **Workers variant with a browser extension** (BL-0339): a pnpm workspace with the API on Cloudflare Workers + Hono + D1/Drizzle, a WXT + Preact Chrome MV3 extension and shared contracts. It ships a canonical, canary-proven gate harness: `plugin/templates/stack-b-workers-extension/STACK.md`.
 
 ### Data collection / scraping / notifications — golden path C (Python + FastAPI)
 Also plain Python APIs and ML-adjacent services — the scraping machinery is an extension over the same base (old path D folded into C).

@@ -1,0 +1,1 @@
+ALTER TABLE `books` ADD `country` text DEFAULT 'CL' NOT NULL;

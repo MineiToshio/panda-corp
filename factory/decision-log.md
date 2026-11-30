@@ -1,5 +1,9 @@
 # Decision Log — Factory
 
+## 2026-11-30 — Stack B gains a canonical Workers + MV3 extension variant (BL-0339)
+
+`factory/standards/stack.md` golden path B now names `plugin/templates/stack-b-workers-extension/`: a pnpm workspace with a Cloudflare Workers + Hono + D1/Drizzle API, a WXT + Preact Chrome MV3 extension and shared contracts, with a canonical, canary-proven gate harness (DR-059/DR-079). Built on first use for panda-libre per DR-105; the Node + Postgres `stack-b-hono` path stays provisional. Details in `plugin/docs/decision-log.md`. Plugin 11.2.0, overlay 9.11.0.
+
 ## 2026-11-26 — Harden every project against the shared free quotas (DR-166)
 
 Owner-approved policy. On 2026-11-24 funko-tracker alone had used 1,810 of the account's 2,000 included GitHub Actions minutes. The account has $0 budgets, so at 100 % every workflow in every private repository (CI, crons, alerts, workflow deploys) stops until the monthly reset. In the same week its Neon project reached the CRIT egress band (~85 % of the 5 GB/month Free transfer). Routine development against Neon dev and ~21 MB per Vercel build were the drivers. The factory had no rule against either: the Stack A guide and the architecture skill asked for lint, typecheck, tests and E2E in CI on every PR/push, and development defaulted to the Neon dev branch.

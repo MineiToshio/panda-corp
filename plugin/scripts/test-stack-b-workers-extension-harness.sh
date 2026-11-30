@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# BL-0339 — proves the canonical stack-b-workers-extension gate harness end to end.
+#
+# 1. Installs the fixture monorepo (plugin/scripts/fixtures/stack-b-workers-extension/) into a temp
+#    git repository with every canonical template copied VERBATIM (cmp-checked) plus the shared
+#    overlay helpers, then `pnpm install --frozen-lockfile` and the Playwright Chromium.
+# 2. RED-before evidence: stack A's data-layer and API-contract guards PASS on this layout even with a
+#    planted Drizzle leak and an ad-hoc 500 (fail-open) — the reason this harness exists.
+# 3. The full `verify.sh` exits 0 with a green, full-scope gate report naming every sub-gate.
+# 4. `verify.sh --canary` exits 0: every gate rejects its generated broken input for the planted
+#    reason (the negative corpus), and the tree is clean afterwards.
+# Needs network for the first install (pnpm store, Chromium). Exit 0 = proven, 1 = failed.
+set -euo pipefail
+
+PLUGIN="$(cd "$(dirname "$0")/.." && pwd)"
+TEMPLATE="$PLUGIN/templates/stack-b-workers-extension"
+SHARED="$PLUGIN/templates/shared/.pandacorp"
+FIXTURE="$PLUGIN/scripts/fixtures/stack-b-workers-extension"
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/stack-b-we-harness.XXXXXX")
+LOGS=$(mktemp -d "${TMPDIR:-/tmp}/stack-b-we-harness-logs.XXXXXX")
+KEEP="${PANDACORP_KEEP_HARNESS_WORKDIR:-0}"
+cleanup() { if [ "$KEEP" = 1 ]; then echo "workdir kept: $WORK (logs: $LOGS)"; else rm -rf "$WORK" "$LOGS"; fi; }
+trap cleanup EXIT
+
+fail() { echo "✗ $*"; exit 1; }
+ok() { echo "✓ $*"; }
+
+cp -R "$FIXTURE/." "$WORK/"
+cd "$WORK"
+mkdir -p .pandacorp e2e
+mv pandacorp-status.yaml .pandacorp/status.yaml
+install_verbatim() { cp "$1" "$2"; cmp -s "$1" "$2" || fail "not byte-identical: $2"; }
+for f in verify.sh canary.sh check-migrations.mjs check-seeds.mjs check-manifest.mjs vitest-policy.ts; do
+  install_verbatim "$TEMPLATE/$f" ".pandacorp/$f"
+done
+chmod +x .pandacorp/verify.sh .pandacorp/canary.sh
+install_verbatim "$TEMPLATE/biome.json" biome.json
+install_verbatim "$TEMPLATE/knip.json" knip.json
+install_verbatim "$TEMPLATE/e2e/playwright.config.ts" playwright.config.ts
+for f in _extension.ts _types.ts ext-server.mjs tsconfig.json smoke.spec.ts shell.spec.ts visual.spec.ts responsive.spec.ts; do
+  install_verbatim "$TEMPLATE/e2e/$f" "e2e/$f"
+done
+[ -f e2e/routes.ts ] || fail "fixture must carry its project-owned e2e/routes.ts"
+for f in green-stamp.sh doc-lint.sh test-gate-policy.mjs check-project-skills.mjs; do
+  install_verbatim "$SHARED/$f" ".pandacorp/$f"
+done
+ok "templates installed verbatim into $WORK"
+
+git init -q
+git add -A
+git -c user.email=harness@example.invalid -c user.name=harness commit -qm "harness fixture"
+pnpm install --frozen-lockfile >"$LOGS/install.log" 2>&1 || { tail -30 "$LOGS/install.log"; fail "pnpm install"; }
+pnpm exec playwright install chromium >/dev/null 2>&1 || fail "playwright install chromium"
+[ -z "$(git status --porcelain)" ] || { git status --short; fail "install dirtied the tree (gitignore incomplete)"; }
+ok "dependencies installed, tree clean"
+
+# --- RED-before evidence: stack A's guards are fail-open on this layout ----------------------------
+STACK_A="$PLUGIN/templates/stack-a-nextjs/verify.sh"
+extract() { awk -v fn="$1" '$0 ~ "^"fn"\\(\\) \\{" {p=1} p {print} p && /^\}$/ {exit}' "$2"; }
+mkdir -p packages/api/src/__probe__
+printf 'import { eq } from "drizzle-orm";\nexport const leak = eq;\n' > packages/api/src/__probe__/leak.ts
+printf 'import type { Context } from "hono";\nexport const bad = (c: Context) => c.json({ error: "x" }, 500);\n' > packages/api/src/__probe__/bad.ts
+eval "$(extract gate_data_layer "$STACK_A")"
+eval "$(extract gate_api_error_contract "$STACK_A")"
+if gate_data_layer >/dev/null 2>&1 && gate_api_error_contract >/dev/null 2>&1; then
+  ok "RED-before: stack A's data-layer + api-error-contract guards pass vacuously on the workspace layout (fail-open)"
+else
+  fail "expected stack A's guards to be fail-open here (did stack A change? update this evidence)"
+fi
+unset -f gate_data_layer gate_api_error_contract
+eval "$(extract gate_data_layer .pandacorp/verify.sh)"
+eval "$(extract gate_api_error_contract .pandacorp/verify.sh)"
+if ! gate_data_layer >/dev/null 2>&1 && ! gate_api_error_contract >/dev/null 2>&1; then
+  ok "the stack-b-workers-extension guards reject the same planted leak and ad-hoc 500"
+else
+  fail "new guards did not reject the planted leak / ad-hoc 500"
+fi
+rm -rf packages/api/src/__probe__
+
+# --- Full gate ---------------------------------------------------------------------------------------
+export PANDACORP_HOST_DIR="$LOGS/host"
+set +e
+bash .pandacorp/verify.sh >"$LOGS/verify.log" 2>&1
+verify_rc=$?
+set -e
+[ "$verify_rc" -eq 0 ] || { tail -60 "$LOGS/verify.log"; fail "full verify.sh exited $verify_rc"; }
+python3 - <<'PY' || fail "gate report incomplete"
+import json, sys
+report = json.load(open('.pandacorp/run/gate-report.json'))
+want = ['structure-guard', 'live-data-asserts', 'data-layer', 'api-error-contract', 'doc-lint',
+        'residual-ambiguity', 'biome', 'tsc', 'knip', 'madge', 'migration-drift', 'seed-validate',
+        'manifest', 'vitest', 'playwright', 'database-clean']
+got = {g['name']: g['exit'] for g in report['subgates']}
+missing = [n for n in want if got.get(n) != 0]
+if report['scope'] != 'full' or report['green'] is not True or missing:
+    print('scope', report['scope'], 'green', report['green'], 'missing/red', missing)
+    sys.exit(1)
+print('✓ full verify.sh green: ' + ', '.join(want))
+PY
+
+# --- Canary: the negative corpus must go RED ------------------------------------------------------------
+set +e
+bash .pandacorp/verify.sh --canary >"$LOGS/canary.log" 2>&1
+canary_rc=$?
+set -e
+grep -E '^(✓|✗|──)' "$LOGS/canary.log" || true
+[ "$canary_rc" -eq 0 ] || fail "verify.sh --canary exited $canary_rc (a gate rotted)"
+grep -q 'canary passed' "$LOGS/canary.log" || fail "canary verdict line missing"
+[ -z "$(git status --porcelain)" ] || { git status --short; fail "canary left the tree dirty"; }
+ok "canary: every gate rejected its broken fixture; tree restored"
+echo "✓ BL-0339 harness proven"

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["e2e/**/*.spec.ts", "e2e/*.mjs", ".pandacorp/vitest-policy.ts"],
+      "project": ["e2e/**/*.{ts,mjs}"]
+    },
+    "packages/api": {
+      "entry": ["test/**/*.ts", "seeds/schemas.ts", "ops/**/*.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts", "seeds/**/*.ts", "ops/**/*.ts"]
+    },
+    "packages/extension": {
+      "entry": ["src/entrypoints/**/*.{ts,tsx,html}"],
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "packages/shared": {
+      "project": ["src/**/*.ts"]
+    }
+  },
+  "ignoreDependencies": ["@biomejs/biome", "madge", "tsx"]
+}

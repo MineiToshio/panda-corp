@@ -23,8 +23,11 @@ resolution; it is not permission to add a backup system or alter a verbatim gate
 ## (a) Provisional-stack harness gate (BL-0016, DR-105): BEFORE any VERBATIM copy
 
 The VERBATIM copies assume the chosen stack's canonical harness exists under
-`${CLAUDE_PLUGIN_ROOT}/templates/stack-<chosen>/` (it does for stack A). Stacks B (Hono) / C (FastAPI) / D (scraper)
-are **PROVISIONAL**: their STACK.md carries a `PROVISIONAL STACK` banner and ships prose only. Check whether
+`${CLAUDE_PLUGIN_ROOT}/templates/stack-<chosen>/` (it does for stack A and for **`stack-b-workers-extension`**, the
+stack-B variant for a pnpm workspace with a Cloudflare Workers + Hono + D1/Drizzle API, a WXT + Preact Chrome MV3
+extension and shared code, BL-0339: choose it when the blueprint has `packages/api` on Workers and
+`packages/extension` on WXT, and follow its STACK.md layout exactly, because its gates read that layout). Stacks B
+(Hono on Node + Postgres) / C (FastAPI) / D (scraper) are **PROVISIONAL**: their STACK.md carries a `PROVISIONAL STACK` banner and ships prose only. Check whether
 `${CLAUDE_PLUGIN_ROOT}/templates/stack-<chosen>/verify.sh` exists: **the absent `verify.sh` is the load-bearing
 signal**, corroborated by the banner. (Stack D is a pointer stub folded into stack C: a scraper/collector project
 resolves to and installs **stack C**; run this gate against stack C.) If `verify.sh` is missing for the resolved
@@ -46,14 +49,19 @@ banner is removed and DR-105's nota updated), continue exactly as for stack A.
 ## (b) Canonical gate config VERBATIM (DR-059)
 
 Copy `templates/stack-<chosen>/biome.json` and `knip.json` to the project root, and `{verify.sh,canary.sh}` to
-`.pandacorp/`. They carry the MAXIMUM fail-closed config (`react`/`next`/`test` domains, the `a11y` group,
+`.pandacorp/` (for `stack-b-workers-extension` also `check-migrations.mjs`, `check-seeds.mjs`, `check-manifest.mjs`
+and `vitest-policy.ts` to `.pandacorp/`; its STACK.md table is the complete verbatim set). They carry the MAXIMUM fail-closed config (`react`/`next`/`test` domains, the `a11y` group,
 hard-enforcement rules at **error**, `noExcessiveCognitiveComplexity: "error"`, the dead-code/circular/smoke/visual
 gates). The STACK.md hard-enforcement section and Library conventions are the rationale.
 
 ## (c) e2e gate machinery VERBATIM (DR-055/056/074/075)
 
 Copy `templates/stack-<chosen>/e2e/{smoke.spec.ts,visual.spec.ts,responsive.spec.ts,_responsive-helper.ts,shell.spec.ts,headers.spec.ts,hydration.spec.ts,_hydration.ts,prod-smoke.spec.ts,_prod-smoke.ts,page-errors.spec.ts}`
-into `e2e/` and `e2e/playwright.config.ts` to the project root (the conformance-checked set). **Seed, never
+into `e2e/` and `e2e/playwright.config.ts` to the project root (the conformance-checked set). **`stack-b-workers-extension`
+instead** copies `e2e/{smoke,shell,visual,responsive}.spec.ts`, `e2e/{_extension,_types}.ts`, `e2e/ext-server.mjs` and
+`e2e/tsconfig.json` (plus `playwright.config.ts` to the root) and seeds only `e2e/routes.ts` (`HOST_PAGES`, `POPUP`,
+`ORACLE` wired to the frozen `oracle-states.json`); the stack-A seeds, scripts and `@axe-core/playwright` below do not
+apply to it. **Seed, never
 overwrite**, `e2e/routes.ts`, `e2e/_target.ts` and `e2e/shell.ts` from the templates only if missing (the optional `e2e/parallel-safe.json`, `e2e/prod-server.mjs` and `e2e/globalSetup.ts` are project-owned, DR-143) (per-project,
 never byte-diffed). For `e2e/shell.ts` (DR-075) materialize the nav contract `design` Step 8a recorded: with a
 persistent shell, populate `SHELL_SELECTOR` + `NAV_DESTINATIONS` (`{label, path}` per top-level nav link, from the

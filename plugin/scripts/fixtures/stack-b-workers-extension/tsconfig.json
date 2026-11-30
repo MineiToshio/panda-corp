@@ -1,0 +1,17 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/shared"
+    },
+    {
+      "path": "packages/api"
+    },
+    {
+      "path": "packages/extension"
+    },
+    {
+      "path": "e2e"
+    }
+  ]
+}
