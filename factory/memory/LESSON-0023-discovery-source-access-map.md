@@ -13,7 +13,7 @@ promotion: none
 confidence: medium
 times_applied: 1
 applied_in: [mission-control]
-links: []
+links: [LESSON-0737]
 ---
 
 **Situation:** a discovery pass needs real signal (reviews, pain points, pricing, ARR estimates) from

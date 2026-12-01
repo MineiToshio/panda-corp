@@ -13,7 +13,7 @@ promotion: none
 confidence: medium
 times_applied: 0
 applied_in: []
-links: []
+links: [LESSON-0023]
 ---
 
 **Situation:** Claude in Chrome refused to script/interact with a `chromewebstore.google.com` listing

@@ -13,7 +13,7 @@ promotion: none
 confidence: medium
 times_applied: 0
 applied_in: []
-links: [LESSON-0725, LESSON-0480, LESSON-0614]
+links: [LESSON-0725, LESSON-0480, LESSON-0614, LESSON-0760]
 ---
 
 **Situation:** two distinct ways to get the exact same uninformative Vitest error, in a project using

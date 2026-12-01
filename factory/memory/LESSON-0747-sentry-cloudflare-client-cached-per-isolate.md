@@ -13,7 +13,7 @@ promotion: none
 confidence: medium
 times_applied: 0
 applied_in: []
-links: [LESSON-0678]
+links: [LESSON-0678, LESSON-0760]
 ---
 
 **Situation:** an integration test asserting "when Sentry is configured off, nothing gets reported"

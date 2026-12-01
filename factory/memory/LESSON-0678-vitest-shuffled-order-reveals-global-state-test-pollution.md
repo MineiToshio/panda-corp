@@ -5,15 +5,15 @@ domain: testing
 tags: [vitest, test-isolation, shuffled-order, localstorage, matchmedia, module-cache, flaky-tests]
 context: a vitest suite that passes under its old/default run order starts failing (or had been silently relying on cross-test contamination to pass) once tests run in randomized order with an explicit seed
 trigger: use this when a vitest suite's test-order randomization (DR-146's shuffled run + fixed seed) surfaces assertions that only pass/fail depending on which tests ran before them
-source: "personal-page-v2 .pandacorp/run/lessons.md 2026-11-12 (agent-inferred)"
+source: "personal-page-v2 .pandacorp/run/lessons.md 2026-11-12 (agent-inferred). Corroborated by a DIFFERENT project (panda-libre, 2026-12-01, agent-inferred) with two independently-captured, distinct concrete instances of the same root pattern on a different stack (Cloudflare Workers/MSW, not jsdom): LESSON-0747 (the Sentry Cloudflare client is cached per isolate, making an 'off' test order-dependent) and LESSON-0752 (a test's own abandoned-but-not-cancelled async request leaks into the next test's MSW handlers) — see librarian review 2026-12-01."
 provenance: agent-inferred
 created: 2026-11-13
 status: candidate
 promotion: none
-confidence: medium
+confidence: high   # 2026-12-01 (librarian review) — raised medium->high on cross-project corroboration (A.U.D.N.): panda-libre independently hit the same root pattern twice, on a different stack, within one project.
 times_applied: 1
 applied_in: [panda-corp]
-links: [LESSON-0097, LESSON-0671, DR-146]
+links: [LESSON-0097, LESSON-0671, DR-146, LESSON-0747, LESSON-0752, LESSON-0760]
 ---
 
 **Situation:** once the project's test runs started using Vitest's shuffled order with an explicit,

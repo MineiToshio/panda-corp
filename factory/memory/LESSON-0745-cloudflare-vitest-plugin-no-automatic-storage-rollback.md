@@ -13,7 +13,7 @@ promotion: none
 confidence: medium
 times_applied: 0
 applied_in: []
-links: [LESSON-0431, LESSON-0464]
+links: [LESSON-0431, LESSON-0464, LESSON-0760]
 ---
 
 **Situation:** tests written against `@cloudflare/vitest-plugin` 1.x's simulated D1/Workers storage
