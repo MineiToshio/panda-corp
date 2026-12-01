@@ -21,9 +21,17 @@
       </div>
     </main>
     <script>
-      if (location.hash === "#popup") {
+      const store = new URLSearchParams(location.search).get("store") ?? "CL";
+      if (location.hash === "#product:good" && store !== "CL") {
+        document.querySelector(".pl-panel").style.background = "#fbd38d";
+        document.querySelector(".pl-panel p").textContent = `Prices for ${store}`;
+      }
+      if (location.hash === "#popup" || location.hash === "#popup-demo") {
         document.head.querySelector("style").textContent = "body{margin:8px;font:16px/1.4 sans-serif;color:#222}h1{font-size:24px;margin:16px 0}";
         document.body.innerHTML = '<main class="pl-popup"><h1>Fixture Panda</h1></main>';
+        if (location.hash === "#popup-demo") {
+          document.body.insertAdjacentHTML("beforeend", '<aside id="demo-only" style="position:fixed;inset:0;background:#fbd38d">Demo mode</aside>');
+        }
       }
     </script>
   </body>

@@ -57,11 +57,12 @@ export interface OracleState {
   themes: string[];
   masks: string[];
   /**
-   * `route` starting with "#" renders ORACLE.prototype at that hash; any other route is a
-   * repository-relative mock file (optionally `#hash`), e.g. a FRD mock for a static page.
+   * A `#hash` route uses ORACLE.prototype and ORACLE.query. A `?query[#hash]` route overrides
+   * query keys on that prototype. A repository-relative mock file can include a hash.
    */
   prototype: {
     route: string;
+    /** Ordered click, hover, waitFor, press or design-authored async js statements. */
     actions: Record<string, string>[];
     capture: "full" | "viewport";
     source?: string;

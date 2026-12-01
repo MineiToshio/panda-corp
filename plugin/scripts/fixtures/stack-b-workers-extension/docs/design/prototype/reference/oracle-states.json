@@ -25,6 +25,30 @@
       }
     },
     {
+      "key": "frd-01-panel/product-store-cl",
+      "frd_slug": "frd-01-panel",
+      "state_id": "product-store-cl",
+      "viewports": [
+        {
+          "width": 1280,
+          "height": 900
+        }
+      ],
+      "themes": [
+        "light"
+      ],
+      "masks": [],
+      "prototype": {
+        "route": "?store=CL#product:good",
+        "actions": [],
+        "capture": "full"
+      },
+      "build": {
+        "route": "/libro-mar-de-linternas-n-03/p/7",
+        "profile": "product-content-script"
+      }
+    },
+    {
       "key": "frd-02-popup/default",
       "frd_slug": "frd-02-popup",
       "state_id": "default",
@@ -41,6 +65,34 @@
       "prototype": {
         "route": "#popup",
         "actions": [],
+        "capture": "viewport"
+      },
+      "build": {
+        "route": "popup.html",
+        "profile": "chrome-action-popup"
+      }
+    },
+    {
+      "key": "frd-02-popup/demo-off",
+      "frd_slug": "frd-02-popup",
+      "state_id": "demo-off",
+      "viewports": [
+        {
+          "width": 1280,
+          "height": 900
+        }
+      ],
+      "themes": [
+        "light"
+      ],
+      "masks": [],
+      "prototype": {
+        "route": "#popup-demo",
+        "actions": [
+          {
+            "js": "await new Promise(resolve => setTimeout(resolve, 10)); document.querySelector('#demo-only').remove();"
+          }
+        ],
         "capture": "viewport"
       },
       "build": {

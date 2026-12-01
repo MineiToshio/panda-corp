@@ -100,6 +100,12 @@ export function PipelineDetail(): React.JSX.Element {
           por defecto.
         </li>
         <li>
+          En Stack B Workers + MV3, una receta visual puede abrir el prototipo con{" "}
+          <Code>#hash</Code>o <Code>?query</Code> y un hash opcional. También puede abrir un archivo
+          mock con un hash opcional. El gate espera a que termine cada acción <Code>js</Code>{" "}
+          revisada en el diseño y falla si lanza un error.
+        </li>
+        <li>
           <B weight={500}>El FDD solo especifica lo que el prototipo dibuja</B> (DR-130): cada
           pantalla y estado del FDD cita su captura, y cada control o texto que nombra aparece en
           ella. Lo que falta se dibuja como estado capturado o sale del FRD contigo; el chequeo{" "}

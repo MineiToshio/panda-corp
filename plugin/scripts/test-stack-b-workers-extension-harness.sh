@@ -15,6 +15,8 @@
 # to MISS a cycle through the WXT `@/` alias that check-cycles.mjs catches.
 # BL-0341 addition: a surface declared pending (popup) lands green with its states reported, not
 # compared, and the surfaces stage is RED for it once completeness is required (close-out).
+# BL-0348 addition: the full gate compares a query route and an async js action. A wrong store query
+# makes the visual spec RED on pixels, and a throwing action makes it RED with the action error.
 # Needs network for the first install (pnpm store, Chromium). Exit 0 = proven, 1 = failed.
 set -euo pipefail
 
@@ -47,7 +49,7 @@ chmod +x .pandacorp/verify.sh .pandacorp/canary.sh
 install_verbatim "$TEMPLATE/biome.json" biome.json
 install_verbatim "$TEMPLATE/knip.json" knip.json
 install_verbatim "$TEMPLATE/e2e/playwright.config.ts" playwright.config.ts
-for f in _extension.ts _types.ts ext-server.mjs tsconfig.json smoke.spec.ts shell.spec.ts visual.spec.ts responsive.spec.ts; do
+for f in _extension.ts _oracle-route.ts _types.ts ext-server.mjs tsconfig.json smoke.spec.ts shell.spec.ts visual.spec.ts responsive.spec.ts; do
   install_verbatim "$TEMPLATE/e2e/$f" "e2e/$f"
 done
 [ -f e2e/routes.ts ] || fail "fixture must carry its project-owned e2e/routes.ts"
@@ -63,7 +65,8 @@ git init -q
 git add -A
 git -c user.email=harness@example.invalid -c user.name=harness commit -qm "harness fixture"
 pnpm install --frozen-lockfile >"$LOGS/install.log" 2>&1 || { tail -30 "$LOGS/install.log"; fail "pnpm install"; }
-pnpm exec playwright install chromium >/dev/null 2>&1 || fail "playwright install chromium"
+pnpm exec playwright install chromium >"$LOGS/playwright-install.log" 2>&1 \
+  || { tail -30 "$LOGS/playwright-install.log"; fail "playwright install chromium"; }
 [ -z "$(git status --porcelain)" ] || { git status --short; fail "install dirtied the tree (gitignore incomplete)"; }
 ok "dependencies installed, tree clean"
 
@@ -120,6 +123,9 @@ verify_rc=$?
 set -e
 [ "$verify_rc" -eq 0 ] || { tail -60 "$LOGS/verify.log"; fail "full verify.sh exited $verify_rc"; }
 grep -Fq 'visual · frd-04-site/landing' "$LOGS/verify.log" || fail "the static-site oracle state did not run in the visual gate"
+for key in frd-01-panel/product-store-cl frd-02-popup/demo-off; do
+  grep -Fq "visual · $key" "$LOGS/verify.log" || fail "$key did not run in the visual gate"
+done
 python3 - <<'PY' || fail "gate report incomplete"
 import json, sys
 report = json.load(open('.pandacorp/run/gate-report.json'))
@@ -153,6 +159,52 @@ fi
 cp "$LOGS/routes.ts.orig" e2e/routes.ts
 [ -z "$(git status --porcelain)" ] || { git status --short; fail "incremental-landing probe left the tree dirty"; }
 ok "incremental landing: pending popup lands green (reported, not compared) and is RED at close-out"
+
+# --- BL-0348: the store query must change the prototype pixels ----------------------------------------
+ORACLE_STATES=docs/design/prototype/reference/oracle-states.json
+cp "$ORACLE_STATES" "$LOGS/oracle-states.json.orig"
+python3 - "$ORACLE_STATES" <<'PY'
+import json, sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+oracle = json.loads(path.read_text())
+state = next(state for state in oracle["states"] if state["key"] == "frd-01-panel/product-store-cl")
+state["prototype"]["route"] = "?store=AR#product:good"
+path.write_text(json.dumps(oracle) + "\n")
+PY
+query_rc=0
+pnpm exec playwright test e2e/visual.spec.ts --grep 'visual · frd-01-panel/product-store-cl' --reporter=list \
+  >"$LOGS/wrong-store-e2e.log" 2>&1 || query_rc=$?
+cp "$LOGS/oracle-states.json.orig" "$ORACLE_STATES"
+[ -z "$(git status --porcelain)" ] || { git status --short; fail "wrong store query probe left the tree dirty"; }
+if [ "$query_rc" -eq 0 ] || ! grep -Fq 'differing pixels' "$LOGS/wrong-store-e2e.log"; then
+  tail -40 "$LOGS/wrong-store-e2e.log"
+  fail "expected the wrong store query to fail the visual spec on differing pixels"
+fi
+ok "wrong store query is RED on pixels; tree restored"
+
+# --- BL-0348: a throwing design action must fail the recipe --------------------------------------------
+python3 - "$ORACLE_STATES" <<'PY'
+import json, sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+oracle = json.loads(path.read_text())
+state = next(state for state in oracle["states"] if state["key"] == "frd-02-popup/demo-off")
+state["prototype"]["actions"] = [{"js": 'throw new Error("BL-0348 probe");'}]
+path.write_text(json.dumps(oracle) + "\n")
+PY
+js_rc=0
+pnpm exec playwright test e2e/visual.spec.ts --grep 'visual · frd-02-popup/demo-off' --reporter=list \
+  >"$LOGS/throwing-js-e2e.log" 2>&1 || js_rc=$?
+cp "$LOGS/oracle-states.json.orig" "$ORACLE_STATES"
+[ -z "$(git status --porcelain)" ] || { git status --short; fail "throwing js probe left the tree dirty"; }
+if [ "$js_rc" -eq 0 ] || ! grep -Eq 'frd-02-popup/demo-off: js action failed: .*BL-0348 probe' "$LOGS/throwing-js-e2e.log"; then
+  tail -40 "$LOGS/throwing-js-e2e.log"
+  fail "expected the throwing js action to fail the visual spec with its state key and error"
+fi
+ok "throwing js action is RED in the visual spec; tree restored"
 
 # --- Canary: the negative corpus must go RED ------------------------------------------------------------
 set +e

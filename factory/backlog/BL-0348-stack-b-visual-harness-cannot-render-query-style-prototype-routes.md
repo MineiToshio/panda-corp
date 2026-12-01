@@ -3,12 +3,12 @@ id: BL-0348
 type: bug
 area: templates
 title: "stack-b-workers-extension's canonical e2e/visual.spec.ts cannot render prototype states addressed by query-style routes or needing a 'js' action, blocking most fidelity states"
-status: open
+status: done
 severity: p1
 opened: 2026-12-01
-closed:
+closed: 2026-12-01
 source: "panda-libre .pandacorp/run/lessons.md (agent-inferred, harvested 2026-12-01, tagged 'WO-06-001 review'): the canonical `e2e/visual.spec.ts` template's `prototypeUrl` treats a query-style oracle-state route (`?store=CL#...`) as a FILE PATH rather than a URL with query parameters, and has no support for a 'js' action (an in-page script step needed to set up some states) — 95 of 153 panda-libre fidelity states had to stay `pending` in the oracle because the harness itself cannot render them, not because the surfaces aren't built yet"
-closes:
+closes: "Query routes and async js actions in plugin 11.5.0 / overlay 9.14.0. Harness green, canary passed."
 links: [BL-0339, BL-0340, BL-0341]
 ---
 
@@ -58,3 +58,14 @@ correctly against their captured baselines (GREEN). `verify.sh --canary` still r
 ## Out of scope
 - Re-running panda-libre's own design-freeze capture against the fixed harness (that is this item's
   closing project's own follow-up, once the template ships).
+
+## Resolution
+
+Plugin 11.5.0 and overlay 9.14.0 extend the canonical Stack B Workers + MV3 visual gate with
+query-aware prototype routes and reviewed async `js` actions. Differential tests confirm the
+legacy hash and mock-file behavior. The independent harness run passed both new states, rejected
+a throwing action and passed the canary. The fixture also includes a wrong-store query probe
+that expects a pixel mismatch.
+
+Follow-up: `prototype.anchor_offset` geometry is outside this gate's measurements. A check for
+that field would require a separate change.

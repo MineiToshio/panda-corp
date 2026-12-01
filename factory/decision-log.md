@@ -1,5 +1,9 @@
 # Decision Log — Factory
 
+## 2026-12-01 — Extend the extension visual recipe contract (BL-0348)
+
+[DR-056](decisions/registry.yaml#L321) records query overrides and reviewed async prototype actions for Stack B Workers + MV3. The owner chose to maintain this capability in the canonical factory template so projects can adopt it through the shared overlay. [BL-0348](backlog/BL-0348-stack-b-visual-harness-cannot-render-query-style-prototype-routes.md) · [Plugin decision log](../plugin/docs/decision-log.md)
+
 ## 2026-11-30 — Stack B gains a canonical Workers + MV3 extension variant (BL-0339)
 
 `factory/standards/stack.md` golden path B now names `plugin/templates/stack-b-workers-extension/`: a pnpm workspace with a Cloudflare Workers + Hono + D1/Drizzle API, a WXT + Preact Chrome MV3 extension and shared contracts, with a canonical, canary-proven gate harness (DR-059/DR-079). Built on first use for panda-libre per DR-105; the Node + Postgres `stack-b-hono` path stays provisional. Details in `plugin/docs/decision-log.md`. Plugin 11.2.0, overlay 9.11.0.

@@ -1,12 +1,12 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import type { Browser, BrowserContext, Page, TestInfo } from "@playwright/test";
 import { chromium, expect } from "@playwright/test";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 import { e2eRuntime, mountedShadowHosts, test } from "./_extension";
+import { jsActionExpression, prototypeFile, prototypeUrl } from "./_oracle-route";
 import type { OracleProfile, OracleState } from "./_types";
 import { HOST_PAGES, ORACLE, POPUP } from "./routes";
 
@@ -14,8 +14,11 @@ import { HOST_PAGES, ORACLE, POPUP } from "./routes";
  * Visual-Fidelity Gate (DR-056) for an MV3 extension and its Worker-served static pages — VERBATIM
  * stack template (DR-059). The oracle is the frozen prototype itself, never the build's own
  * screenshot. For every recipe in the design's oracle-states.json, in every viewport × theme frame:
- *   - the prototype renders at the recipe's route + actions (a "#hash" route on ORACLE.prototype, or
- *     a repository-relative mock file for surfaces such as FRD static pages);
+ *   - the prototype renders at the recipe's route + actions: a "#hash" route on ORACLE.prototype, a
+ *     "?query#hash" route on ORACLE.prototype with the query merged over ORACLE.query (BL-0348), or a
+ *     repository-relative mock file (optionally with a hash) for surfaces such as FRD
+ *     static pages; actions are click / hover / waitFor / press and `js` (the design's reviewed
+ *     statements, run in the page as an async function body; a throw fails the recipe);
  *   - the build renders at its profile: a host fixture page with the Shadow-DOM mount attached, the
  *     popup, or a static `site` page served by the Worker (`wrangler dev`) in a plain context,
  *     optionally with JavaScript disabled;
@@ -81,19 +84,6 @@ function loadComputed(): ComputedReference | null {
 }
 const COMPUTED = loadComputed();
 
-/** The repository-relative file a prototype route renders (main prototype or a mock file). */
-function prototypeFile(route: string): string {
-  return route.startsWith("#") ? ORACLE.prototype : (route.split("#")[0] ?? route);
-}
-
-function prototypeUrl(route: string): string {
-  if (route.startsWith("#")) {
-    return `${pathToFileURL(resolve(ORACLE.prototype)).href}${ORACLE.query}${route}`;
-  }
-  const [file = route, hash] = route.split("#");
-  return `${pathToFileURL(resolve(file)).href}${hash ? `#${hash}` : ""}`;
-}
-
 test("visual oracle present", () => {
   expect(existsSync(resolve(ORACLE.states)), `oracle missing: ${ORACLE.states}`).toBe(true);
   expect(existsSync(resolve(ORACLE.prototype)), `prototype missing: ${ORACLE.prototype}`).toBe(
@@ -108,7 +98,7 @@ test("visual oracle present", () => {
   ).map((s) => `${s.key} (${s.build.profile})`);
   expect(unknown, "oracle profiles not mapped in e2e/routes.ts ORACLE").toEqual([]);
   const missingMocks = STATES.filter((s) => ORACLE.profiles[s.build.profile] && !pendingReason(s))
-    .map((s) => prototypeFile(s.prototype.route))
+    .map((s) => prototypeFile(s.prototype.route, ORACLE.prototype))
     .filter((file) => !existsSync(resolve(file)));
   expect(missingMocks, "prototype/mock files referenced by the oracle").toEqual([]);
   if (ORACLE.computedStyles) {
@@ -119,11 +109,33 @@ test("visual oracle present", () => {
 async function runPrototypeActions(page: Page, state: OracleState) {
   for (const action of state.prototype.actions) {
     const [kind, target] = Object.entries(action)[0] ?? [];
-    if (kind === "click" && target) await page.locator(target).first().click();
-    else if (kind === "hover" && target) await page.locator(target).first().hover();
-    else if (kind === "waitFor" && target) await page.locator(target).first().waitFor();
-    else if (kind === "press" && target) await page.keyboard.press(target);
-    else throw new Error(`${state.key}: unsupported prototype action ${JSON.stringify(action)}`);
+    if (kind === "js") {
+      try {
+        await page.evaluate(jsActionExpression(target ?? ""));
+      } catch (error) {
+        throw new Error(`${state.key}: js action failed: ${(error as Error).message}`, {
+          cause: error,
+        });
+      }
+      continue;
+    }
+    if (target) {
+      switch (kind) {
+        case "click":
+          await page.locator(target).first().click();
+          continue;
+        case "hover":
+          await page.locator(target).first().hover();
+          continue;
+        case "waitFor":
+          await page.locator(target).first().waitFor();
+          continue;
+        case "press":
+          await page.keyboard.press(target);
+          continue;
+      }
+    }
+    throw new Error(`${state.key}: unsupported prototype action ${JSON.stringify(action)}`);
   }
 }
 
@@ -321,7 +333,7 @@ async function renderPrototype(
 ): Promise<Rendered> {
   const page = await context.newPage();
   await setFrame(page, frame);
-  await page.goto(prototypeUrl(state.prototype.route));
+  await page.goto(prototypeUrl(state.prototype.route, ORACLE.prototype, ORACLE.query));
   await runPrototypeActions(page, state);
   const png = await capture(page, state);
   const styles = await readStyles(page, state.prototype.route);

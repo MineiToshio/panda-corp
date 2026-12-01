@@ -58,7 +58,7 @@ gates). The STACK.md hard-enforcement section and Library conventions are the ra
 
 Copy `templates/stack-<chosen>/e2e/{smoke.spec.ts,visual.spec.ts,responsive.spec.ts,_responsive-helper.ts,shell.spec.ts,headers.spec.ts,hydration.spec.ts,_hydration.ts,prod-smoke.spec.ts,_prod-smoke.ts,page-errors.spec.ts}`
 into `e2e/` and `e2e/playwright.config.ts` to the project root (the conformance-checked set). **`stack-b-workers-extension`
-instead** copies `e2e/{smoke,shell,visual,responsive}.spec.ts`, `e2e/{_extension,_types}.ts`, `e2e/ext-server.mjs` and
+instead** copies `e2e/{smoke,shell,visual,responsive}.spec.ts`, `e2e/{_extension,_oracle-route,_types}.ts`, `e2e/ext-server.mjs` and
 `e2e/tsconfig.json` (plus `playwright.config.ts` to the root) and seeds only `e2e/routes.ts` (`HOST_PAGES`, `POPUP`,
 `ORACLE` wired to the frozen `oracle-states.json`); the stack-A seeds, scripts and `@axe-core/playwright` below do not
 apply to it. **Seed, never
