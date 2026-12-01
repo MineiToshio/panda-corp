@@ -11,8 +11,8 @@ created: 2026-10-18
 status: active
 promotion: none
 confidence: medium
-times_applied: 0
-applied_in: []
+times_applied: 1
+applied_in: [panda-libre]
 links: [LESSON-0304, LESSON-0317]
 ---
 

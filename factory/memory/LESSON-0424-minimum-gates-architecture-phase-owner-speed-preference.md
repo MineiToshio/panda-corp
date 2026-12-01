@@ -50,6 +50,16 @@ checks, commit/push), run that sequence exactly once: do not let a fix discovere
 standard noticed in passing, or an edge case spotted along the way re-open another review -> fix -> delta
 round in the same close — log it and close on schedule instead.
 
+**2026-12-01 corroboration (panda-libre, agent-inferred) — extends to mid-phase owner-question
+checkpoints, not just gate/review rounds:** during the architecture phase, the owner declined to engage
+with a SECOND `AskUserQuestion` picker mid-phase and simply replied "continúa" — the same speed
+preference this lesson already documents for gate/review rounds, applied here to a different checkpoint
+shape (an owner-facing decision prompt, not a review/audit round). Apply next time: for
+non-mandatory/non-gating questions raised mid-phase, after the owner has already signaled they want to
+keep moving, apply the recommended default for each remaining question, explicitly record each one as a
+DEFAULT (not a confirmed owner choice) in the relevant doc/decision log, and note that it can be revisited
+later — rather than opening another picker.
+
 **2026-10-26 corroboration — the same preference holds inside IMPLEMENT, not just architecture/design:**
 a small, narrowly-scoped feature (a two-state toggle) still took many hours for this owner because it
 absorbed two different kinds of unrelated chaining: (1) a pre-existing production-baseline blocker

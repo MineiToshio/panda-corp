@@ -11,8 +11,8 @@ created: 2026-11-09
 status: candidate
 promotion: none
 confidence: medium
-times_applied: 1
-applied_in: [panda-corp]
+times_applied: 2
+applied_in: [panda-corp, panda-libre]
 links: []
 ---
 

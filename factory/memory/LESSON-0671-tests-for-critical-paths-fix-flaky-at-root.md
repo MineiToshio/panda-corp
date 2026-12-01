@@ -11,8 +11,8 @@ created: 2026-11-11
 status: active
 promotion: proposed   # 2026-11-23 (librarian review) -- 2-project corroboration (funko-tracker, panda-corp), owner-stated; target rules/quality-and-testing.md
 confidence: medium
-times_applied: 2
-applied_in: [funko-tracker, panda-corp]
+times_applied: 3
+applied_in: [funko-tracker, panda-corp, panda-libre]
 links: [LESSON-0480]
 ---
 

@@ -11,8 +11,8 @@ created: 2026-10-01
 status: active
 promotion: proposed   # target: factory/standards/patterns.md (new "Shared-module lifecycle" section) or quality.md's review checklist — rationale: this 4-facet discipline (export-both-when-2-diverge / delete-when-drops-to-1 / derive-a-subset-don't-narrow-the-shared-contract / land-an-export-with-its-wave-consumer-not-ahead-of-it) recurred independently across 2 distinct projects (personal-page-v2, mission-control) via 4 separate incidents, is cheap to state as a review checklist item ("grep every consumer of a shared helper before changing or deleting it; never export a primitive ahead of the wave that consumes it"), and closes a real gap: knip/linters only see import counts, never WHY a module exists, whether a change silently narrows it for consumers the author didn't check, or whether a currently-zero-consumer export is abandoned vs. simply ahead of its wave.
 confidence: medium
-times_applied: 3
-applied_in: [pandasaga, funko-tracker, mission-control]
+times_applied: 4
+applied_in: [pandasaga, funko-tracker, mission-control, panda-libre]
 links: [LESSON-0252, LESSON-0266, LESSON-0272, LESSON-0560]
 ---
 

@@ -11,8 +11,8 @@ created: 2026-11-25
 status: active
 promotion: approved
 confidence: high
-times_applied: 0
-applied_in: []
+times_applied: 1
+applied_in: [panda-libre]
 links: [DR-140, DR-166, LESSON-0699, LESSON-0697, LESSON-0696, LESSON-0728]
 ---
 

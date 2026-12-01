@@ -9,10 +9,10 @@ source: "mission-control .pandacorp/run/lessons.md 2026-11-13 (owner-stated, ver
 provenance: owner-stated
 created: 2026-11-19
 status: active   # owner-stated: eligible for immediate activation per the eval-gate
-promotion: none
+promotion: proposed
 confidence: high
-times_applied: 2
-applied_in: [mission-control, panda-corp]
+times_applied: 3
+applied_in: [mission-control, panda-corp, panda-libre]
 links: [DR-160, DR-036, DR-134]
 ---
 
@@ -34,3 +34,5 @@ per-organization before assuming you must reuse an existing organization/project
 specifically: create a new organization per app (DR-160) — it is free, isolates quota, and needs no
 card. Never carry forward an unverified "the provider doesn't allow X" claim from an earlier research
 pass into a provisioning decision without a live re-check (CONV-13).
+
+**Auto-proposed for promotion** (2026-12-01): cited by 3 projects (mission-control, panda-corp, panda-libre) — measured by count-lesson-citations.sh. Target/rationale to be refined by the next `/pandacorp:memory review`; approval is `/pandacorp:learn` + the owner (DR-047 high-risk gate).

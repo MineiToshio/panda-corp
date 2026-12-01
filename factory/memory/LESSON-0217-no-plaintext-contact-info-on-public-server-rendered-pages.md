@@ -11,8 +11,8 @@ created: 2026-09-10
 status: active
 promotion: proposed   # 2026-10-18 (librarian review) — target: factory/standards/privacy.md (add "never render a personal email/phone in plaintext HTML on a public page" as a standing rule, pointing to an obfuscation/contact-form alternative). Cited by 2 distinct projects (personal-page-v2, pandasaga) with zero contradicting evidence — owner-stated, high confidence, and the failure mode (spam harvesting) is cheap to prevent by default on every public-facing project.
 confidence: high
-times_applied: 2
-applied_in: [pandasaga, funko-tracker]
+times_applied: 3
+applied_in: [pandasaga, funko-tracker, panda-libre]
 links: [LESSON-0042]
 ---
 

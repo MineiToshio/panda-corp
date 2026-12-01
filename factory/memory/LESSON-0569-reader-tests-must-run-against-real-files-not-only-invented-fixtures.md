@@ -11,8 +11,8 @@ created: 2026-10-31
 status: active
 promotion: approved
 confidence: medium
-times_applied: 5
-applied_in: [funko-tracker, mission-control, personal-page-v2, panda-corp, pandasaga]
+times_applied: 6
+applied_in: [funko-tracker, mission-control, personal-page-v2, panda-corp, pandasaga, panda-libre]
 links: [DR-144, DR-078]
 ---
 
