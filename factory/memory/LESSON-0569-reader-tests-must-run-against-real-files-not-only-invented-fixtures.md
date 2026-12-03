@@ -37,3 +37,14 @@ reading that real file would expect. A reader whose only tests are invented fixt
 its own author's mental model, not that it correctly parses what actually exists.
 
 **Promoted** (2026-11-18 librarian review, refining the 2026-11-13 auto-proposal): already incorporated — `factory/standards/quality.md` §"Behavior on owned fixtures, not curated volume (DR-144)" cites this lesson by id verbatim ("Reader tests still run against real files (LESSON-0569 / DR-078)"), landed 2026-11-03 (commit `d85ba1da1`) as part of the DR-144 change. Status/promotion corrected to match reality rather than left stale at `proposed`.
+
+**Corroboration (2026-12-01/02, panda-libre, agent-inferred) — names the concrete shapes an idealized
+fixture misses for real logged-in-page HTML:** an extension's wishlist/store HTML readers, built and
+tested only against idealized builder-authored fixtures, broke on the REAL logged-in target page because
+the real markup had: `<nav>` list items with no `id` attributes (the fixture always gave them one),
+single-quoted HTML attributes (the fixture always used double quotes), and `<script>` tags containing
+templated/non-rendered markup that a naive reader mistook for real content. None of these shapes is
+exotic — they are exactly the kind of incidental authoring variance a hand-written fixture never
+reproduces because the fixture's author already "knows" what the page looks like. Reinforces this
+lesson's own rule unchanged: capture the REAL page as a fixture before trusting any reader/scraper built
+against invented ones.

@@ -8,7 +8,7 @@ trigger: use this when an integration/landing branch was assembled using real `g
 source: "funko-tracker .pandacorp/run/lessons.md 2026-10-28 (agent-inferred) — an integration branch built by actually merging several source branches (real merge commits resolving conflicts by hand) could not pass `merge-queue.sh`: its plain `git rebase main` linearizes the branch's non-linear history (no fast-forward possible) and replays BOTH sides of each prior merge individually, re-raising conflicts that the original hand-resolved merge had already settled"
 provenance: agent-inferred
 created: 2026-10-30
-status: candidate
+status: active   # 2026-12-03 (librarian harvest): cross-corroborated by a 2nd distinct project (panda-libre) hitting the same rebase-vs-non-linear-history mechanism -- activating per the eval-gate (schema-valid, 2 distinct projects, no contradiction)
 promotion: none
 confidence: medium
 times_applied: 0
@@ -40,3 +40,12 @@ queue. More generally: before adopting or auditing a rebase-based merge queue, s
 own docs/preflight) that it requires linear, squash-built branches — and reject/flag any incoming branch
 that contains merge commits of its own, rather than letting the rebase fail confusingly deep into the
 queue run.
+
+**Corroboration (2026-12-02, panda-libre, agent-inferred) — a second concrete trigger for the same
+mechanism:** `merge-queue.sh`'s rebase also fails when the branch being queued had `main` MERGED INTO IT
+at some earlier point (a common "keep my branch up to date" habit), not only when the branch was itself
+built by merging several sources. The underlying cause is identical: the branch carries a merge commit of
+its own, so the queue's plain rebase replays both sides of that merge instead of treating it as settled.
+The fix generalizes unchanged: branch fresh from `main` and re-apply only the branch's own commits (a
+squash/cherry-pick onto a clean base) before queueing, rather than queueing a branch that has ever merged
+`main` into itself.

@@ -73,3 +73,15 @@ checkout already has — a worktree is not guaranteed to inherit every native bu
 produced elsewhere, so a failure that only reproduces in a fresh worktree should also be checked against
 "is a native binding actually present here," not assumed to be the same contention shape as everything
 else in this lesson.
+
+**Eleventh through fifteenth instances (2026-12-01/02, panda-libre, agent-inferred — within-project,
+5 Playwright/Vitest flakes under a full-suite run, zero new mechanism):** a popup e2e test ("restores a
+stored selection"), a timing-sensitive Vitest unit test (`repairReplayBoundaries` — "an alarm resumed
+after UTC midnight"), an e2e fidelity spec ("edition-extras"), an e2e spec hitting an unrelated
+`ERR_BLOCKED_BY_CLIENT` console error, and an e2e dialog-dismiss spec (backdrop/Escape) each failed
+exactly once inside a full 250+-spec `verify.sh` run and then passed cleanly (2-6/6) when re-run alone or
+serially — the textbook CPU/wall-clock-scheduling-contention shape this lesson already names as its
+sixth mechanism, not five new ones. No code fix was needed for any of the five; each was correctly
+flagged "flake suspect" and left unactioned rather than chased as a regression. Recorded here purely as
+volume corroboration (CPU/wall-clock contention remains the single most common flake shape observed
+across the store) — no new triage step follows from these five.

@@ -9,10 +9,10 @@ source: "panda-corp 2026-07-02 — owner correction after a false 'FRD-17 is par
 provenance: owner-stated
 created: 2026-07-03
 status: active
-promotion: none
+promotion: proposed
 confidence: high
-times_applied: 2
-applied_in: [mission-control, funko-tracker]
+times_applied: 3
+applied_in: [mission-control, funko-tracker, panda-libre]
 links: [LESSON-0069, LESSON-0183]
 ---
 
@@ -60,3 +60,5 @@ time: before acting on a reopened/carried-forward scope derived from a past find
 production artifact for that exact scope first — a prior correction pass may have already satisfied part
 or all of it, and re-doing already-done work wastes effort the same way asserting a stale finding wastes
 the owner's trust.
+
+**Auto-proposed for promotion** (2026-12-03): cited by 3 projects (mission-control, funko-tracker, panda-libre) — measured by count-lesson-citations.sh. Target/rationale to be refined by the next `/pandacorp:memory review`; approval is `/pandacorp:learn` + the owner (DR-047 high-risk gate).
