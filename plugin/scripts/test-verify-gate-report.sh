@@ -16,6 +16,11 @@
 #   bash plugin/scripts/test-verify-gate-report.sh
 
 set -u
+# Isolate fixture repos from the host's Git config. GitHub runners install git-lfs system-wide
+# (filter.lfs.clean), which the --affected classifier correctly treats as uncertainty and so
+# retains the full browser gate, turning every DR-158 selection case red on CI only.
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+export GIT_AUTHOR_NAME=Fixture GIT_AUTHOR_EMAIL=fixture@example.invalid GIT_COMMITTER_NAME=Fixture GIT_COMMITTER_EMAIL=fixture@example.invalid
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
 VERIFY="$HERE/plugin/templates/stack-a-nextjs/verify.sh"
 pass=0; fail=0

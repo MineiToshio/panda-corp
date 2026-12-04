@@ -46,7 +46,7 @@ const exists = async (f) => { try { await stat(f); return true; } catch { return
 const fixturesMod = () => import(pathToFileURL(FIXTURES).href);
 const mod = (file) => import(pathToFileURL(path.join(BUILD, file)).href);
 const buildStateMod = () => import(pathToFileURL(path.join(RUNTIME, "build-state.mjs")).href);
-const gitIn = (cwd, ...args) => spawnSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env: { PATH: process.env.PATH, HOME: os.tmpdir(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" } }).stdout.trim();
+const gitIn = (cwd, ...args) => spawnSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env: { PATH: process.env.PATH, HOME: os.tmpdir(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid" } }).stdout.trim();
 const scratch = (prefix) => mkdtemp(path.join(SCRATCH_ROOT, prefix));
 
 // ============================================================================================ CLI sandbox (S3..S5, S7)
@@ -215,7 +215,7 @@ async function landingCase(fn) {
       spawnSync("mkdir", ["-p", path.join(wt, ".pandacorp")]);
       require_write(path.join(wt, ".pandacorp", "worktree-bootstrap.sh"), `#!/usr/bin/env bash\necho "bootstrap says no" >&2\nexit ${exitCode}\n`);
       gitIn(wt, "add", "-f", ".pandacorp/worktree-bootstrap.sh");
-      spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "test: bootstrap script"], { cwd: wt, env: { PATH: process.env.PATH, HOME: os.tmpdir(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" } });
+      spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "test: bootstrap script"], { cwd: wt, env: { PATH: process.env.PATH, HOME: os.tmpdir(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid" } });
     };
     setBootstrap(75);
     const next = await nextFn();
@@ -631,7 +631,7 @@ process.exit(r.status ?? 0);
     const report = path.join(dir, "r.json"); await writeFile(report, JSON.stringify({ schema: 1, unit: "u-test-1", status: "done", summary: "x", files: [], pending: [] }));
     const env = { PATH: process.env.PATH, HOME: path.join(dir, "home"), CODEX_HOME: path.join(dir, "codex-home"), PANDACORP_HOST_DIR: path.join(dir, "host"),
       PANDACORP_EVENTS_FILE: path.join(dir, "events.ndjson"), PANDACORP_CODEX_EVENTS_FILE: path.join(dir, "codex-events.ndjson"), PANDACORP_NOW: NOW, PANDACORP_NOTIFY: "off",
-      PANDACORP_CODEX_BIN: sh, PANDACORP_FAKE_CODEX_REPORT: report, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", [RELEASE_VAR]: "1" };
+      PANDACORP_CODEX_BIN: sh, PANDACORP_FAKE_CODEX_REPORT: report, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid", [RELEASE_VAR]: "1" };
     const r = spawnSync(process.execPath, [CODEX_WORKER, "run", "--direct", "--risk", "normal", "--project", project, "--id", "w-h8", "--prompt-file", prompt, "--codex-model", "gpt-6.1-sol", "--output-schema", schema, "--dir", wt, "--access", "sandbox", "--max", "20"], { env, encoding: "utf8", timeout: 40000 });
     eq(r.status, 0, `codex-worker exit (stderr ${String(r.stderr).slice(0, 200)})`);
     const wdir = path.join(project, ".pandacorp/run/codex-workers/w-h8");

@@ -69,7 +69,7 @@ const check = (sc, name, cond, detail = "") => { results.push({ sc: sc.name, nam
 const txt = (v) => { try { return JSON.stringify(v); } catch { return String(v); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitFor(fn, timeoutMs, stepMs = 500) { const end = Date.now() + timeoutMs; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) return null; await sleep(stepMs); } }
-const git = (cwd, args) => execFileSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env: { ...process.env, ...IDENT, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" }, stdio: ["ignore", "pipe", "pipe"] }).trim();
+const git = (cwd, args) => execFileSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env: { ...process.env, ...IDENT, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid" }, stdio: ["ignore", "pipe", "pipe"] }).trim();
 const gitTry = (cwd, args) => { try { return git(cwd, args); } catch { return null; } };
 const readJson = async (f) => { try { return JSON.parse(await readFile(f, "utf8")); } catch { return null; } };
 const readJournal = async (sc) => { try { return (await readFile(sc.p.journalFile, "utf8")).split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return {}; } }); } catch { return []; } };

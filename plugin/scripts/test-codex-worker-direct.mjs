@@ -53,7 +53,7 @@ const FAKE_CODEX_BIN = path.join(HERE, "fixtures/build-v2/fake-codex.mjs");
 const baseEnv = {
   PATH: process.env.PATH, HOME: path.join(tmp, "home"), CODEX_HOME: path.join(tmp, "codex-home"), PANDACORP_HOST_DIR: path.join(tmp, "host"),
   PANDACORP_EVENTS_FILE: eventsFile, PANDACORP_CODEX_EVENTS_FILE: path.join(tmp, "codex-events.ndjson"), PANDACORP_NOW: "2026-11-11T12:00:00.000Z",
-  PANDACORP_NOTIFY: "off", PANDACORP_CODEX_BIN: FAKE_CODEX_BIN, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1",
+  PANDACORP_NOTIFY: "off", PANDACORP_CODEX_BIN: FAKE_CODEX_BIN, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid",
 };
 
 /** Runs the CLI; never blocks the test longer than `timeoutMs` (a wedged implementation is killed and reported). */

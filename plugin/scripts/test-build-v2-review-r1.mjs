@@ -65,7 +65,7 @@ const firstFn = (m, names, what) => {
   throw new Error(`${what}: none of ${names.join("|")} is exported (exports: ${Object.keys(m).join(", ")})`);
 };
 
-const gitIn = (root, ...args) => spawnSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: { PATH: process.env.PATH, HOME: os.tmpdir(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" } }).stdout.trim();
+const gitIn = (root, ...args) => spawnSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd: root, encoding: "utf8", env: { PATH: process.env.PATH, HOME: os.tmpdir(), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid" } }).stdout.trim();
 
 // ============================================================================================ CLI sandbox (B1, B2)
 const sandboxes = [];

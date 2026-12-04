@@ -352,7 +352,7 @@ await test("staticZones: zone and rules per WO with artifacts, r1 on a throwing 
   ok(input[0].zone === undefined, "input not mutated");
 });
 
-function createFixtureEnv(dir) { return { PATH: process.env.PATH, HOME: path.join(dir, "home"), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", PANDACORP_NOW: "2026-11-11T12:00:00.000Z" }; }
+function createFixtureEnv(dir) { return { PATH: process.env.PATH, HOME: path.join(dir, "home"), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid", PANDACORP_NOW: "2026-11-11T12:00:00.000Z" }; }
 
 console.log(`RESULT: ${passed} passed, ${failed} failed (${path.basename(fileURLToPath(import.meta.url))})`);
 process.exit(failed ? 1 : 0);

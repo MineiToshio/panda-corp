@@ -21,7 +21,7 @@ const { buildPaths } = await import("../runtime/build/paths.mjs");
 const RUN = "run-g2l";
 const scratch = await mkdtemp(path.join(os.tmpdir(), "pc-g2-leftover-"));
 let n = 0;
-const git = (cwd, args) => execFileSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" } }).trim();
+const git = (cwd, args) => execFileSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid" } }).trim();
 const put = async (file, text) => { await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, text); };
 
 /** A project with an integration ref and a detached G2 snapshot of its tip, plus the generated ignored files of a real G2. */

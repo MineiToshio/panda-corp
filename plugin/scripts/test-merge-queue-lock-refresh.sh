@@ -53,7 +53,7 @@ for s in "$host"/h-slots/slot-*; do
   pid=$(jq -r ".pid" "$s/owner.json" 2>/dev/null)
   if kill -0 "$pid" 2>/dev/null; then echo "$pid alive" >> "$out/owner-liveness"; else echo "$pid dead" >> "$out/owner-liveness"; fi
 done
-mtime() { stat -f %m "$1" 2>/dev/null || stat -c %Y "$1"; }
+mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1"; }
 if [ "${VERIFY_AGE_LOCK:-0}" = 1 ]; then
   stamp=$(date -v-10M +%Y%m%d%H%M.%S 2>/dev/null || date -d "10 minutes ago" +%Y%m%d%H%M.%S)
   touch -t "$stamp" "$lock"

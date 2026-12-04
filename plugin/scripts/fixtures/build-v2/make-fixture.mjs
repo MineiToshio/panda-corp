@@ -135,7 +135,7 @@ export function testEnv(dir, extra = {}) {
     PANDACORP_EVENTS_FILE: path.join(dir, "events.ndjson"), PANDACORP_CODEX_EVENTS_FILE: path.join(dir, "codex-events.ndjson"),
     PANDACORP_ORCHESTRATE_DIR: path.join(dir, "orchestrate"), PANDACORP_NOW: DEFAULT_NOW, PANDACORP_NOTIFY: "off",
     PANDACORP_CODEX_BIN: FAKE_CODEX_BIN, PANDACORP_FAKE_WORKER: FAKE_WORKER_BIN, PANDACORP_FAKE_WORKER_PLAN: path.join(dir, "fake-worker-plan.json"),
-    PANDACORP_SIGNALS_FILE: path.join(dir, "signals.json"), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", ...extra,
+    PANDACORP_SIGNALS_FILE: path.join(dir, "signals.json"), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid", ...extra,
   };
 }
 

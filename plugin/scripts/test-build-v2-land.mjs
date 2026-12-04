@@ -56,7 +56,7 @@ const sha256 = (s) => createHash("sha256").update(s).digest("hex");
 const SANDBOX = await mkdtemp(path.join(SCRATCH_ROOT, "pc-c05-sandbox-"));
 Object.assign(process.env, {
   GIT_AUTHOR_NAME: "Engine", GIT_AUTHOR_EMAIL: "engine@example.invalid", GIT_COMMITTER_NAME: "Engine", GIT_COMMITTER_EMAIL: "engine@example.invalid",
-  GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0", HOME: path.join(SANDBOX, "home"), CODEX_HOME: path.join(SANDBOX, "codex-home"),
+  GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "Fixture", GIT_AUTHOR_EMAIL: "fixture@example.invalid", GIT_COMMITTER_NAME: "Fixture", GIT_COMMITTER_EMAIL: "fixture@example.invalid", GIT_TERMINAL_PROMPT: "0", HOME: path.join(SANDBOX, "home"), CODEX_HOME: path.join(SANDBOX, "codex-home"),
   PANDACORP_HOST_DIR: path.join(SANDBOX, "host"), PANDACORP_EVENTS_FILE: path.join(SANDBOX, "events.ndjson"), PANDACORP_CODEX_EVENTS_FILE: path.join(SANDBOX, "codex-events.ndjson"),
   PANDACORP_ORCHESTRATE_DIR: path.join(SANDBOX, "orchestrate"), PANDACORP_NOTIFY: "off", PANDACORP_NOW: NOW,
 });
