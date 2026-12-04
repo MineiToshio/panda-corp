@@ -160,7 +160,8 @@ export function HooksDetail(): React.JSX.Element {
         <li>
           <B weight={500}>Tool Misuse:</B> los agentes solo usan las herramientas que necesitan; las
           operaciones destructivas (force-push, borrado de datos, deploy a producción) requieren
-          gate humano explícito.
+          gate humano explícito. El hook bloquea el borrado recursivo de <Code>TMPDIR</Code> y de
+          los directorios que lo contienen, incluso si el destino coincide con una carpeta de caché.
         </li>
         <li>
           <B weight={500}>Identity &amp; Privilege Abuse:</B> cada agente opera con el mínimo

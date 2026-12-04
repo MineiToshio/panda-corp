@@ -56,6 +56,9 @@ mkdir -p "$TMP/home"
 # Isolation: no user git config, no inherited hook/git env, no inherited release flag.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY PANDACORP_OWNER_RELEASE_OK PANDACORP_OWNER_UNGATED_PUSH PANDACORP_OWNER_UNGATED_REASON
 export HOME="$TMP/home" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 LANG=C
+# The installer also runs from $TMP when --project is omitted. Keep discovery
+# inside the fixtures even when the caller's TMPDIR lives under a checkout.
+export GIT_CEILING_DIRECTORIES="$(dirname "$TMP")"
 export GIT_AUTHOR_NAME=Fixture GIT_AUTHOR_EMAIL=fixture@example.invalid GIT_COMMITTER_NAME=Fixture GIT_COMMITTER_EMAIL=fixture@example.invalid
 export PANDACORP_NOTIFY=off
 

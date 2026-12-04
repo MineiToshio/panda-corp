@@ -1,5 +1,9 @@
 # Decision Log — Mission Control
 
+## 2026-12-04 — Document the factory CI contract checks
+
+The [Manual](../src/app/manual/manualPages.tsx) describes the isolated CI ledger and the preflight verification of internal guidance that delegates to `implement`. Its [hooks guide](../src/app/manual/_components/HooksDetail.tsx) documents recursive-delete protection for the active temporary root and its ancestors.
+
 ## 2026-11-21 — Pandacorp overlay upgraded 9.9.5 → 9.9.6
 
 Sync the project guide and managed AGENTS block with the goal-based implement skill.

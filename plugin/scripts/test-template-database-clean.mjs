@@ -25,7 +25,17 @@ case "$1" in
   *) exit 0 ;;
 esac
 `, { mode: 0o755 });
-    const result = spawnSync('bash', [verify, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: `${dir}/bin:${process.env.PATH}`, GIT_OPTIONAL_LOCKS: '0' } });
+    const result = spawnSync('bash', [verify, ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${dir}/bin:${process.env.PATH}`,
+        GIT_OPTIONAL_LOCKS: '0',
+        PANDACORP_HOST_DIR: path.join(dir, '.pandacorp/run/test-host'),
+        PANDACORP_HOST_SLOT_TOKEN: '',
+      },
+    });
     assert.ifError(result.error);
     const report = JSON.parse(readFileSync(path.join(dir, '.pandacorp/run/gate-report.json'), 'utf8'));
     return { status: result.status, report, calls: readFileSync(path.join(dir, 'calls.log'), 'utf8').trim().split('\n') };

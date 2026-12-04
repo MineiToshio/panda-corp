@@ -1,5 +1,17 @@
 # Decision log — Plugin pandacorp
 
+## 2026-12-04 — Align the preflight drift check with internal implementation guidance
+
+Plugin **11.5.1**. Since 11.0.0, `bug` and `iterate` have been internal guidance that delegates to `implement`. The [preflight drift check](../scripts/check-preflight-drift.sh) verifies their internal frontmatter, the delegation directives, and the complete live-session ownership guard in `implement`. It still compares the canonical marker and upgrade spans verbatim in skills with standalone preflights. [BL-0338](../../factory/backlog/BL-0338-preflight-drift-red-on-bug-and-iterate-after-implement-11.md)
+
+The [service backup fixture](../scripts/test-service-metadata-backup.mjs) initializes its own Git repository so it cannot resolve an enclosing factory checkout. The [direct worker suite](../scripts/test-codex-worker-direct.mjs) runs its stop-all scenario after concurrent transport checks because it terminates every active worker in the fixture project.
+
+The [gate report](../scripts/test-verify-gate-report.sh) and [database cleanup](../scripts/test-template-database-clean.mjs) fixtures use per-project host admission state so verification can run without a writable operator home directory. The [pre-push installer](../scripts/test-pre-push.sh) and [risk classifier](../scripts/test-build-v2-risk.mjs) suites bound Git discovery for their non-repository cases so they run correctly when `TMPDIR` is inside a checkout.
+
+The [delete guard](../scripts/block-dangerous.sh) compares directory identity both when protecting the active temporary root and when excluding `HOME` and its ancestors from the temporary-directory allowance. The whole-tree Git guard also uses directory identity so alternate spellings cannot hide the repository root. The Claude scratch allowance resolves the system `/tmp` and requires three components below the `claude-*` root. The [test matrix](../scripts/test-block-dangerous.sh) exercises an aliased home, a live scratch directory under the platform's `/tmp` and a separate non-symlink temp hierarchy.
+
+The [preflight regression suite](../scripts/test-check-preflight-drift.mjs) checks that conflicting YAML keys, quoted keys, merges and ambiguous visibility values fail closed. The gate validates the entire frontmatter with the shared YAML subset reader and checks the literal boolean declaration.
+
 ## 2026-12-01 — Query routes and async prototype actions in the extension visual gate (BL-0348)
 
 Plugin **11.5.0** / overlay **9.14.0**. The owner chose option A: fix the canonical factory template so projects can use the shared visual gate for parametrized and scripted prototype states. Previously, the gate resolved a leading query as a file path and rejected `js` actions. The gate now applies route query keys over `ORACLE.query` and awaits reviewed, design-authored `js` statements in the prototype page. A thrown error fails the recipe with the state key. The harness covers both states and checks the failure path. [BL-0348](../../factory/backlog/BL-0348-stack-b-visual-harness-cannot-render-query-style-prototype-routes.md) · [DR-056](../../factory/decisions/registry.yaml#L321) · [DR-059](../../factory/decisions/registry.yaml#L339)

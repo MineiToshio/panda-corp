@@ -1,5 +1,11 @@
 # Decision Log — Factory
 
+## 2026-12-04 — Supply synthetic owner state to the factory CI contract gate
+
+The [factory engine workflow](../.github/workflows/factory-engine-tests.yml) seeds its clean runner with an [empty v2 ledger fixture](../.github/fixtures/gamification-ledger.json). The derived-drift check requires a ledger in a primary checkout, and the real ledger is gitignored under DR-033. The workflow refuses to overwrite an existing ledger and runs both contract checks with their ordinary validation.
+
+The [recursive-delete convention](standards/conventions.md#rule--clean-up-after-yourself-conv-21) protects the active temporary root and its ancestors, excludes aliases of the home directory from the `TMPDIR` allowance and locates Claude scratch directories under the physical system `/tmp`. The hook checks those boundaries before granting path allowances. [Plugin decision log](../plugin/docs/decision-log.md)
+
 ## 2026-12-01 — Extend the extension visual recipe contract (BL-0348)
 
 [DR-056](decisions/registry.yaml#L321) records query overrides and reviewed async prototype actions for Stack B Workers + MV3. The owner chose to maintain this capability in the canonical factory template so projects can adopt it through the shared overlay. [BL-0348](backlog/BL-0348-stack-b-visual-harness-cannot-render-query-style-prototype-routes.md) · [Plugin decision log](../plugin/docs/decision-log.md)

@@ -257,8 +257,11 @@ tests.push(test("v1 path unchanged", async () => {
   ok(execCalls("w-v1").length === 0, "the v1 mismatch refusal starts no codex");
 }));
 
-// 9. A hung binary: bounded by the documented --max, then CODEX-RUNNING; stop kills it; the test is never blocked.
-tests.push(test("hung binary", async () => {
+await Promise.all(tests);
+
+// 9. A hung binary: bounded by --max, then CODEX-RUNNING. Stop-all must run after
+// the concurrent scenarios because it terminates every live worker in this project.
+await test("hung binary", async () => {
   const started = Date.now();
   const r = await direct("w-hang", promptFileOf("hang", "this never finishes\n"), ["--max", "2"], { PANDACORP_FAKE_CODEX_MODE: "hang" }, 20000);
   const elapsed = (Date.now() - started) / 1000;
@@ -278,9 +281,7 @@ tests.push(test("hung binary", async () => {
   let gone = false;
   for (let i = 0; i < 20 && !gone; i++) { gone = !alive(pid); if (!gone) await sleep(150); }
   ok(gone, "the hung worker process is gone after stop");
-}));
-
-await Promise.all(tests);
+});
 
 // Cleanup: kill any stray worker still recorded, then remove the scratch tree.
 if (existsSync(workersDir)) {

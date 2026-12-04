@@ -20,6 +20,7 @@ on:
       - "AGENTS.md"
       - "CLAUDE.md"
       - ".codex/agents/**"
+      - ".github/fixtures/gamification-ledger.json"
       - ".github/workflows/factory-engine-tests.yml"
   schedule:
     # Daily, so environment/date drift (e.g. a hardcoded timestamp fixture going stale) is
@@ -51,6 +52,8 @@ jobs:
           pnpm --dir mission-control exec playwright install --with-deps chromium
       - name: Check canonical and generated contracts
         run: |
+          # A clean runner has no gitignored owner state. Use the tracked test ledger.
+          (set -o noclobber; cat .github/fixtures/gamification-ledger.json > factory/gamification-ledger.json)
           bash plugin/scripts/check-derived-drift.sh .
           bash plugin/scripts/check-preflight-drift.sh
           node plugin/scripts/check-skill-capabilities.mjs .

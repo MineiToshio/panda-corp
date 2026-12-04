@@ -109,12 +109,14 @@ add_playwright_fixtures() {
   for f in smoke visual responsive shell headers; do : > "$dir/e2e/$f.spec.ts"; done
 }
 
-# Runs verify.sh inside the fixture dir with the stub `pnpm` first on PATH. Captures combined
-# output + exit code; the JSON report (if any) is read by the caller from "$dir/.pandacorp/run/gate-report.json".
-run_verify() {
+# Runs gate commands with the fixture's tools and host state. Stamp creation and validation
+# must see the same inputs.
+run_in_fixture() {
   local dir="$1"; shift
-  ( cd "$dir" && PATH="$dir/bin:$PATH" bash "$VERIFY" "$@" )
+  ( cd "$dir" && PATH="$dir/bin:$PATH" PANDACORP_HOST_DIR="$dir/.pandacorp/run/test-host" \
+      PANDACORP_HOST_SLOT_TOKEN= "$@" )
 }
+run_verify() { local dir="$1"; shift; run_in_fixture "$dir" bash "$VERIFY" "$@"; }
 
 report_path() { echo "$1/.pandacorp/run/gate-report.json"; }
 
@@ -669,8 +671,8 @@ new_git_fixture() {
   ( cd "$d" && git init -q && git add -A && git -c user.email=t@pandacorp.local -c user.name=T -c commit.gpgsign=false commit -qm base )
   printf '%s\n' "$d"
 }
-run_local_verify() { local d="$1"; shift; ( cd "$d" && PATH="$d/bin:$PATH" bash .pandacorp/verify.sh "$@" ); }
-stamp_ok() { ( cd "$1" && PATH="$1/bin:$PATH" bash .pandacorp/green-stamp.sh check >/dev/null 2>&1 ); }
+run_local_verify() { local dir="$1"; shift; run_in_fixture "$dir" bash .pandacorp/verify.sh "$@"; }
+stamp_ok() { run_in_fixture "$1" bash .pandacorp/green-stamp.sh check >/dev/null 2>&1; }
 
 FX=$(new_git_fixture)
 run_local_verify "$FX" >/dev/null 2>&1; rc=$?
@@ -797,7 +799,8 @@ else bad '(DR-158) UI rename/deletion must not omit missing harness' "$out"; fi
 rm -rf "$FX"
 FX=$(new_fixture)
 add_playwright_fixtures "$FX"
-check_affected "$FX" run 'Git command failure outside a repository runs full suite' --affected
+GIT_CEILING_DIRECTORIES="$(dirname "$FX")" \
+  check_affected "$FX" run 'Git command failure outside a repository runs full suite' --affected
 rm -rf "$FX"
 
 # Independent adversarial regression: a staged UI edit cannot disappear from classification

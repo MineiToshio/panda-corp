@@ -2389,7 +2389,10 @@ function ConceptMultiRuntime(): React.JSX.Element {
         <Code>check-derived-drift.sh</Code> (hook de Stop en el repo de la fábrica) verifica en cada
         sesión que los TOML generados coinciden con sus fuentes, que ambos manifests del plugin
         llevan la misma versión y que el symlink <Code>.agents/skills</Code> resuelve. Deriva
-        detectada = la sesión no puede declararse terminada hasta regenerar.
+        detectada = la sesión no puede declararse terminada hasta regenerar. El CI de la fábrica usa
+        un ledger de prueba vacío para esta verificación. También comprueba que <Code>bug</Code> e{" "}
+        <Code>iterate</Code> deleguen en <Code>implement</Code>, que protege las sesiones de
+        construcción activas.
       </NotePanel>
 
       <DocH title="Telemetría: dos transportes, un idioma" />

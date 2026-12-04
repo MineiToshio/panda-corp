@@ -201,7 +201,7 @@ while IFS= read -r seg; do
   fi
   at_root=0
   if [ "$top_magic" = 1 ] || [ -z "$effdir" ]; then at_root=1
-  elif [ -d "$effdir" ] && [ "$(cd "$effdir" && pwd -P)" = "$(cd "$top" && pwd -P)" ]; then at_root=1; fi
+  elif [ "$effdir" -ef "$top" ]; then at_root=1; fi
   if [ "$at_root" = 1 ]; then
     block "whole-tree 'git $verb' at the root of a repository that hosts a nested Pandacorp project (${nested% }): it would overwrite other sessions' uncommitted work outside your project. Name explicit paths under your project (git $verb … -- <project>/<path>), or ask the owner (BL-0202)"
   fi
@@ -307,7 +307,7 @@ fi
 #      redirect, comment, newline, tab or control byte. So no variable, expansion or second command can exist.
 #   3. Each operand is resolved (against the cd target, else the session cwd), following symlinks through its
 #      deepest existing ancestor, and must land at depth >= 4 inside an allowed place: under
-#      /private/tmp/claude-*/, /private/var/folders/<a>/<b>/<c>/ or $TMPDIR/ (never a temp root itself), a
+#      /tmp/claude-*/ (resolved physically), /private/var/folders/<a>/<b>/<c>/ or $TMPDIR/ (never a temp root itself), a
 #      directory named node_modules .next dist build coverage .turbo, or the root of a LINKED (non-main,
 #      unlocked) git worktree. It must never be or contain protected state (.pandacorp/,
 #      factory/{ideas,memory,profile.md,portfolio.md}, BL-0035) or a live/locked deployment worktree (BL-0151).
@@ -322,13 +322,26 @@ _phys_path() { # resolve symlinks through the deepest EXISTING ancestor (macOS /
   if [ "$r" = "/" ]; then printf '%s' "${rest:-/}"; else printf '%s' "$r$rest"; fi
 }
 _depth() { local s="${1//[^\/]/}"; [ "$1" = "/" ] && { echo 0; return; }; echo "${#s}"; }
+_contains_dir() { # $1 = directory to match, $2 = physical path to walk, including itself
+  local parent="$1" child="$2"
+  while [ -n "$child" ]; do
+    [ "$parent" -ef "$child" ] && return 0
+    [ "$child" = / ] && break
+    child=${child%/*}
+    child=${child:-/}
+  done
+  return 1
+}
 HOME_REAL=$(cd "$HOME" 2>/dev/null && pwd -P) || block "falló la normalización interna del directorio personal"
-# $TMPDIR counts only when it is a real, deep, non-home directory (a TMPDIR of / or ~ must never widen anything).
+# The active temporary root is always protected. Only a real, deep, non-home
+# TMPDIR can grant permissions for its children.
+TMPDIR_ROOT=""
 TMPDIR_REAL=""
-if [ -n "${TMPDIR:-}" ] && [ -d "$TMPDIR" ]; then
-  TMPDIR_REAL=$(cd "$TMPDIR" 2>/dev/null && pwd -P)
-  if [ "$(_depth "$TMPDIR_REAL")" -lt 4 ]; then TMPDIR_REAL=""
-  else case "$HOME_REAL/" in "$TMPDIR_REAL"/*) TMPDIR_REAL="" ;; esac; fi
+if [ -d "${TMPDIR:-/tmp}" ]; then
+  TMPDIR_ROOT=$(cd "${TMPDIR:-/tmp}" 2>/dev/null && pwd -P) || block "falló la normalización del directorio temporal"
+fi
+if [ -n "${TMPDIR:-}" ] && [ "$(_depth "$TMPDIR_ROOT")" -ge 4 ] && ! _contains_dir "$TMPDIR_ROOT" "$HOME_REAL"; then
+  TMPDIR_REAL="$TMPDIR_ROOT"
 fi
 
 # Step 1: the detector. Separate greps (each line-independent), C locale so any control byte is a word boundary.
@@ -447,6 +460,10 @@ _wl_verdict() { # $1 = absolute normalised operand → sets wl_reason (empty = a
   r=$(_phys_path "$abs") || _gate_error "falló la normalización interna de la ruta de borrado"
   depth=$(_depth "$r")
   [ "$depth" -ge 4 ] || { wl_reason="'$r' is too shallow (depth $depth, the minimum is 4)"; return; }
+  # Compare directory identity so filesystem aliases of the root or a parent also block.
+  if _contains_dir "$r" "$TMPDIR_ROOT"; then
+    wl_reason="'$r' is or contains the active temporary directory root"; return
+  fi
   lower=$(printf '%s' "$r" | tr '[:upper:]' '[:lower:]')
   case "$lower" in
     *"/.pandacorp"|*"/.pandacorp/"*|*/factory/ideas|*/factory/ideas/*|*/factory/memory|*/factory/memory/*|*/factory/profile.md|*/factory/portfolio.md)
@@ -458,9 +475,8 @@ _wl_verdict() { # $1 = absolute normalised operand → sets wl_reason (empty = a
   if _wl_linked_worktree "$r"; then wt=0; else wt=$?; fi
   [ "$wt" != 2 ] || { wl_reason="'$r' is a LOCKED git worktree: someone pinned it on purpose, ask the owner"; return; }
   [ "$wt" != 0 ] || return 0
-  # /private/tmp/claude-<uid>/<project>/<session>/...: at least 3 levels below claude-* (depth >= 6), so one
-  # project's folder, which holds every session's scratchpad, is never a target.
-  case "$r" in /private/tmp/claude-*/?*) [ "$depth" -ge 6 ] && ok=1 ;; esac
+  # Require project, session and scratch components below claude-* on every platform.
+  case "$r" in "$SYSTEM_TMP"/claude-*/?*) [ "$depth" -ge "$CLAUDE_SCRATCH_DEPTH" ] && ok=1 ;; esac
   case "$r" in /private/var/folders/*) [ "$depth" -ge 7 ] && ok=1 ;; esac
   [ -n "$TMPDIR_REAL" ] && case "$r" in "$TMPDIR_REAL"/?*) ok=1 ;; esac
   # Regenerable output: node_modules/.next by name; the generic names only next to a package.json, so a folder
@@ -524,9 +540,11 @@ _literal_write_view() {
 }
 _literal_write_view || true
 
-RD_HINT="Allowed without asking: 'rm -rf <literal path>...' or 'cd /abs/dir && rm -rf <name>...' (only && between rm commands; no variables, globs, ~, .., ;, |, newlines or wrappers), aimed at a session scratch/temp dir (/private/tmp/claude-*/<project>/<session>/..., \$TMPDIR/...), a linked git worktree root, node_modules/.next, or build output next to a package.json. Run any follow-up (pnpm install, build...) as a SEPARATE command. For tracked files use 'git rm -r <path>' (recoverable from git). Anything else: ask the owner to run it"
+RD_HINT="Allowed without asking: 'rm -rf <literal path>...' or 'cd /abs/dir && rm -rf <name>...' (only && between rm commands; no variables, globs, ~, .., ;, |, newlines or wrappers), aimed at a session scratch/temp dir (/tmp/claude-*/<project>/<session>/..., \$TMPDIR/...), a linked git worktree root, node_modules/.next, or build output next to a package.json. Run any follow-up (pnpm install, build...) as a SEPARATE command. For tracked files use 'git rm -r <path>' (recoverable from git). Anything else: ask the owner to run it"
 if _looks_like_recursive_delete "$rm_view"; then
   _wl_parse "$cmd" || block "recursive delete in a form this gate does not verify (find -delete, xargs, loops, nested shells, rsync --delete, variables, globs, ; or newline chains...). $RD_HINT"
+  SYSTEM_TMP=$(cd /tmp && pwd -P) || block "falló la normalización del directorio temporal del sistema"
+  CLAUDE_SCRATCH_DEPTH=$(( $(_depth "$SYSTEM_TMP") + 4 ))
   for op in "${wl_ops[@]}"; do
     _wl_verdict "$op"
     [ -z "$wl_reason" ] || block "recursive delete refused: $wl_reason. $RD_HINT"

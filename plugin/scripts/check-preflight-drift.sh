@@ -9,26 +9,20 @@
 # canonical HOME of those spans (the single source of truth) AND the RED-on-drift check.
 #
 #   A1 — marker check + adopt/spec routing (the fail-closed "is this a factory project?"
-#        gate). Byte-identical in: bug, iterate, new-version, release.
+#        gate). Byte-identical in: new-version, release.
 #        `sync` is the ONE documented variance: it prepends a *modo fábrica* branch
 #        (route hand-edits under plugin/ or factory/ to /pandacorp:learn), so its
 #        marker-routing text legitimately differs — A1 is NOT asserted for sync (BL-0042
 #        "sync's variant adds a justified modo-fábrica branch").
 #
 #   A2 — upgrade-if-behind + the active-build guard (never regenerate the engine/gates
-#        under a live build; DR-048/DR-066). Byte-identical in ALL carriers: bug,
-#        iterate, new-version, sync, release. C8 (this batch) added the guard to
-#        new-version, sync and release so it is now universal, not just the capture family.
+#        under a live build; DR-048/DR-066). Byte-identical in all carriers:
+#        new-version, sync, release.
 #
-# The per-skill VARIANCE — the "what this skill writes/mutates" lead-in and the
-# capture-proceeds-anyway vs mutate-routes-to-implement follow-on — is intentionally NOT
-# checked here (that is the documented variance BL-0042 allows).
+# Since plugin 11.0.0, bug and iterate are internal guidance for implement. Check their
+# delegation and implement's ownership guard in place of the retired standalone preambles.
 #
-# CARRIERS NOT IN THIS SET: architecture and implement also carry a DR-045 marker check,
-# but they are out of THIS canonicalization's scope (architecture is a pre-build phase
-# skill; implement IS the build entry and owns the CLI session preflight
-# for the run it is itself launching). They are deliberately excluded;
-# adopt is NOT a carrier (it uses its own human-gate idempotence flow, no DR-045 callout).
+# Architecture is a pre-build phase skill and adopt has its own idempotence flow.
 #
 # EXIT: 0 = every asserted invariant present byte-identical in every carrier.
 #       1 = drift (a carrier is missing an invariant span, verbatim) OR a carrier file is
@@ -41,11 +35,12 @@ set -u
 ROOT="${1:-$PWD}"
 ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null || echo "$ROOT")
 SKILLS="$ROOT/plugin/skills"
+FRONTMATTER_PARSER="$(dirname "$0")/../runtime/build/card/yaml.mjs"
 
 # ---- Canonical invariant spans ----
 # Single-quoted heredoc delimiter → the body (backticks, $, apostrophes) is 100% literal.
 # `read -r -d ''` (not command substitution) sidesteps the heredoc-in-$() parsing quirk.
-# Each body is one line; strip the trailing newline the heredoc adds so grep -F matches.
+# Each body is one line; strip the trailing newline the heredoc adds before matching.
 IFS= read -r -d '' A1 <<'EOF'
 so first confirm the Pandacorp marker: `.pandacorp/status.yaml` exists. If it's missing, STOP and tell the owner (in Spanish) that this folder isn't a factory project yet — `/pandacorp:adopt` brings an existing project in, `/pandacorp:spec` creates a new one.
 EOF
@@ -57,8 +52,9 @@ EOF
 A2="${A2%$'\n'}"
 
 # Carriers per anchor.
-A1_CARRIERS="bug iterate new-version release"
-A2_CARRIERS="bug iterate new-version sync release"
+A1_CARRIERS="new-version release"
+A2_CARRIERS="new-version sync release"
+IMPLEMENT_GUIDANCE="bug iterate"
 
 drift=0
 
@@ -70,8 +66,8 @@ assert_anchor() {
     drift=1
     return
   fi
-  if ! grep -Fq -- "$anchor" "$file"; then
-    echo "DRIFT: $skill/SKILL.md does not carry the byte-identical $name preflight span" >&2
+  if [[ $(<"$file") != *"$anchor"* ]]; then
+    echo "DRIFT: $skill/SKILL.md is missing its $name contract" >&2
     drift=1
   fi
 }
@@ -79,13 +75,42 @@ assert_anchor() {
 for s in $A1_CARRIERS; do assert_anchor "$s" "A1(marker-routing)" "$A1"; done
 for s in $A2_CARRIERS; do assert_anchor "$s" "A2(upgrade+active-build-guard)" "$A2"; done
 
+# Internal guidance requires a unique plain key with the boolean value false.
+# Reject YAML outside the parser's subset so another reader cannot override it.
+for s in $IMPLEMENT_GUIDANCE; do
+  if ! node --input-type=module - "$FRONTMATTER_PARSER" "$SKILLS/$s/SKILL.md" <<'EOF'
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const [parser, skill] = process.argv.slice(2);
+const { parseYamlSubset, splitFrontmatter } = await import(pathToFileURL(parser));
+const frontmatter = splitFrontmatter(readFileSync(skill, 'utf8'))?.fm;
+// Some YAML readers also treat these characters as line breaks.
+if (frontmatter === undefined || /\r(?!\n)|[\u0085\u2028\u2029]/u.test(frontmatter)) process.exit(1);
+// YAML token separators are ASCII. JS trim() can otherwise turn a string into a boolean.
+const canonicalVisibility = /^user-invocable:[ \t]+false[ \t]*(?:[ \t]+#.*)?$/m;
+const { data, errors, unsupported } = parseYamlSubset(frontmatter);
+if (errors.length || unsupported.length || data['user-invocable'] !== false || !canonicalVisibility.test(frontmatter)) process.exit(1);
+EOF
+  then
+    echo "DRIFT: $s/SKILL.md requires valid frontmatter with a unique, unquoted user-invocable: false" >&2
+    drift=1
+  fi
+done
+
+assert_anchor bug "implement delegation" 'Deliver the scoped fix under the goal and invariants of
+[/pandacorp:implement](../implement/SKILL.md).'
+assert_anchor iterate "implement delegation" 'Keep the documentation for the selected change consistent with the delivered
+behavior under [/pandacorp:implement](../implement/SKILL.md).'
+assert_anchor implement "live-session ownership guard" 'Claim ownership atomically and record the owning session ID. If another
+  live session owns the run, stop and ask the owner in Spanish. Release ownership
+  at a safe point before handing off.'
+
 if [ "$drift" -ne 0 ]; then
   echo "" >&2
-  echo "Preflight drift detected. The canonical spans live in this script (A1/A2)." >&2
-  echo "Re-sync the drifted carrier(s) to the byte-identical span, or update the canonical" >&2
-  echo "span here AND every carrier in the same change (BL-0042)." >&2
+  echo "Preflight drift detected. Restore the named contract or update this check and its owning skills together (BL-0042)." >&2
   exit 1
 fi
 
-echo "preflight-drift: OK — A1 byte-identical across [$A1_CARRIERS]; A2 across [$A2_CARRIERS]"
+echo "preflight-drift: OK — A1 byte-identical across [$A1_CARRIERS]; A2 across [$A2_CARRIERS]; [$IMPLEMENT_GUIDANCE] delegate to implement with the live-session guard"
 exit 0

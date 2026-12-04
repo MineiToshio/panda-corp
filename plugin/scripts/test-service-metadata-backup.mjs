@@ -13,6 +13,8 @@ try {
   mkdirSync(path.join(repo, 'factory'), { recursive: true });
   mkdirSync(path.join(repo, '.pandacorp/accounts'), { recursive: true });
   mkdirSync(path.join(vault, 'services'), { recursive: true });
+  // The backup resolves Git common-dir. Give an in-checkout fixture its own repository boundary.
+  execFileSync('git', ['init', '--quiet', repo]);
   const registry = '{"schema_version":1,"accounts":[]}\n';
   const associations = '{"schema_version":1,"services":[]}\n';
   const source = path.join(vault, 'services/accounts.yaml');

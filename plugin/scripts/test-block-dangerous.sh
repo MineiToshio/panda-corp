@@ -18,18 +18,26 @@ pass=0; fail=0
 # All fixtures live outside BOTH the hook's TMPDIR and its generic macOS temp allowance.
 HOST_TMPDIR="${TMPDIR:-$(getconf DARWIN_USER_TEMP_DIR 2>/dev/null || printf /tmp)}"
 HOST_TMPDIR=$(cd "$HOST_TMPDIR" && pwd -P) || exit 1
-fixture_base="${PANDACORP_TEST_TMP:-/private/tmp}"
+scratch_base=$(cd /tmp && pwd -P) || exit 1
+fixture_base="${PANDACORP_TEST_TMP:-/tmp}"
 mkdir -p "$fixture_base" || exit 1
 fixture_base=$(cd "$fixture_base" && pwd -P) || exit 1
 case "$fixture_base" in
-  /private/var/folders|/private/var/folders/*|/private/tmp/claude-*) fixture_base=/private/tmp ;;
+  /private/var/folders|/private/var/folders/*|"$scratch_base"/claude-*) fixture_base="$scratch_base" ;;
 esac
 SUITE_ROOT=$(mktemp -d "$fixture_base/block-dangerous.XXXXXXXX") || exit 1
-trap 'rm -rf "$SUITE_ROOT"' EXIT
+system_scratch_fixture=""
+cleanup() {
+  [ -z "$system_scratch_fixture" ] || rm -rf "$system_scratch_fixture"
+  rm -rf "$SUITE_ROOT"
+}
+trap cleanup EXIT
 FIXTURE_TMP="$SUITE_ROOT/fixtures"
-mkdir -p "$FIXTURE_TMP" "$SUITE_ROOT/hook-temp" || exit 1
-export TMPDIR="$SUITE_ROOT/hook-temp"
+# The hook requires four physical path components. Linux /tmp contributes only one.
+export TMPDIR="$SUITE_ROOT/runtime/hook-temp"
+mkdir -p "$FIXTURE_TMP" "$TMPDIR" || exit 1
 fixture_dir() { mktemp -d "$FIXTURE_TMP/fixture.XXXXXXXX"; }
+fixture_commit() { git -c user.name='Pandacorp test' -c user.email=test@pandacorp.local -c commit.gpgsign=false commit -q "$@"; }
 
 run_gate() { # $1 = cwd, $2 = command → echoes exit code
   printf '{"cwd":"%s","tool_input":{"command":%s}}' "$1" "$(printf '%s' "$2" | jq -Rs .)" \
@@ -156,6 +164,40 @@ for operand in "$HOST_TMPDIR" "${HOME%/}/Documents" "${HOME%/}/Pictures"; do
   rc=$(TMPDIR="$HOST_TMPDIR" run_gate "$fx" "rm -rf $operand")
   if [ "$rc" = 2 ]; then echo "  ✓ caller TMPDIR blocks: $operand"; pass=$((pass+1)); else echo "  ✗ caller TMPDIR boundary: $operand (expected 2, got $rc)"; fail=$((fail+1)); fi
 done
+overlap_tmp="$SUITE_ROOT/overlap/node_modules"
+mkdir -p "$overlap_tmp/active" || exit 1
+ln -s "$overlap_tmp" "$SUITE_ROOT/temp-alias" || exit 1
+TMPDIR="$overlap_tmp" check "TMPDIR root is protected even when named node_modules" 2 "$fx" "rm -rf $overlap_tmp"
+TMPDIR="$overlap_tmp" check "an alias of the TMPDIR root is protected" 2 "$fx" "rm -rf $SUITE_ROOT/temp-alias"
+TMPDIR="$overlap_tmp/active" check "a cache parent containing TMPDIR is protected" 2 "$fx" "rm -rf $overlap_tmp"
+TMPDIR="$overlap_tmp" check "named child of TMPDIR can still be removed" 0 "$fx" "rm -rf $overlap_tmp/disposable"
+fixture_home="$SUITE_ROOT/fixture-home"
+mkdir -p "$fixture_home/ordinary-child" || exit 1
+# Use a distinct physical spelling on macOS, where both paths reach the data volume.
+case "$fixture_home" in
+  /System/Volumes/Data/*) home_alias=${fixture_home#/System/Volumes/Data} ;;
+  *) home_alias="/System/Volumes/Data$fixture_home" ;;
+esac
+home_alias_path="$PATH"
+home_alias_env="${BASH_ENV:-}"
+if ! [ "$home_alias" -ef "$fixture_home" ]; then
+  # This probe uses canonical fixture paths except for its symlink to HOME.
+  # Preserve the logical spelling so both names reach the real identity check.
+  home_alias="$SUITE_ROOT/home-alias"
+  ln -s "$fixture_home" "$home_alias" || exit 1
+  mkdir "$SUITE_ROOT/home-alias-bin" || exit 1
+  cat > "$SUITE_ROOT/home-alias-bin/pwd" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$PWD"
+EOF
+  chmod +x "$SUITE_ROOT/home-alias-bin/pwd" || exit 1
+  home_alias_path="$SUITE_ROOT/home-alias-bin:$PATH"
+  home_alias_env="$SUITE_ROOT/home-alias.bash"
+  printf '%s\n' 'enable -n pwd' > "$home_alias_env"
+fi
+[ "$home_alias" -ef "$fixture_home" ] || exit 1
+HOME="$home_alias" TMPDIR="$fixture_home" PATH="$home_alias_path" BASH_ENV="$home_alias_env" \
+  check "block: TMPDIR cannot authorize a child of aliased HOME" 2 "$fx" "rm -rf $fixture_home/ordinary-child"
 
 echo "== MUST ALLOW (expect 0) =="
 check "reset --hard to explicit sha"       0 "$fx" "git reset --hard 515c5ff"
@@ -173,7 +215,33 @@ check "find without -delete"               0 "$fx" "find . -name x.tmp"
 check "normal push"                        0 "$fx" "git push origin main"
 check "delete feature branch"              0 "$fx" "git branch -D feature-x"
 check "rm -Rf node_modules (capital ok)"   0 "$fx" "rm -Rf node_modules"
-check "rm -rf /tmp/claude-*/x/y/z (via /tmp)" 0 "$fx" "rm -rf /tmp/claude-501/hookfinal-x/y/z"
+# Exercise an existing path under the system temp root, outside the hook's own TMPDIR.
+case "$HOST_TMPDIR/" in
+  "$scratch_base"/claude-*/*) system_scratch_fixture=$(mktemp -d "$HOST_TMPDIR/claude-hook-test.XXXXXXXX") || exit 1 ;;
+  *) system_scratch_fixture=$(mktemp -d "$scratch_base/claude-$UID-hook-test.XXXXXXXX") || exit 1 ;;
+esac
+system_scratch="$system_scratch_fixture/project/session/scratchpad"
+mkdir -p "$system_scratch" || exit 1
+check "allow: existing Claude scratch under the system temp root" 0 "$fx" "rm -rf $system_scratch"
+
+# Exercise a real non-symlink temp hierarchy on every host. Only the system temp
+# lookup is redirected so macOS also tests a root other than /private/tmp.
+plain_tmp="$SUITE_ROOT/non-symlink-tmp"
+plain_scratch="$plain_tmp/claude-test/project/session/scratchpad"
+mkdir -p "$plain_scratch" || exit 1
+cat > "$SUITE_ROOT/plain-tmp.bash" <<'EOF'
+cd() {
+  if [ "$#" = 1 ] && [ "$1" = /tmp ]; then
+    builtin cd "$HOOK_TEST_SYSTEM_TMP"
+  else
+    builtin cd "$@"
+  fi
+}
+EOF
+BASH_ENV="$SUITE_ROOT/plain-tmp.bash" HOOK_TEST_SYSTEM_TMP="$plain_tmp" \
+  check "allow: Claude scratch under a non-symlink system temp root" 0 "$fx" "rm -rf $plain_scratch"
+BASH_ENV="$SUITE_ROOT/plain-tmp.bash" HOOK_TEST_SYSTEM_TMP="$plain_tmp" \
+  check "block: shallow Claude scratch under a non-symlink system temp root" 2 "$fx" "rm -rf $plain_tmp/claude-test/project/session"
 check "APPEND >> to state is safe"         0 "$fx" "echo hi >> myapp/.pandacorp/inbox/decisions.md"
 check "redirect to a normal build file"    0 "$fx" "node gen.js > src/out.txt"
 check "git stash push"                     0 "$fx" "git stash push -m wip"
@@ -275,7 +343,7 @@ echo "== BL-0151: live/locked deployment worktree protection =="
 # Fixture: a commit (worktree add needs a HEAD) plus two extra worktrees of the SAME throwaway
 # repo — one `git worktree lock`ed (simulates the live deploy) and one left unlocked (an ordinary
 # DR-096 disposable worktree). Never touches the real /Users/Shared/local-deployments/panda-corp.
-( cd "$fx" && git add -A && git commit -q -m init )
+( cd "$fx" && git add -A && fixture_commit -m init ) || exit 1
 lockedwt=$(fixture_dir)/deploy-wt
 unlockedwt=$(fixture_dir)/scratch-wt
 git -C "$fx" worktree add -q --detach "$lockedwt" HEAD
@@ -385,7 +453,7 @@ check "block: vercel --yes (flags only)"           2 "$fx" "pnpm dlx vercel --ye
 
 echo "== DR-138: launched project -- GitHub main is production, publishing needs the owner's order =="
 lx=$(fixture_dir)
-( cd "$lx" && git init -q -b main && git commit -q --allow-empty -m init && git branch feature-x )
+( cd "$lx" && git init -q -b main && fixture_commit --allow-empty -m init && git branch feature-x ) || exit 1
 mkdir -p "$lx/.pandacorp"
 printf 'project: demo\nphase: release\ndeploy_target: external  # live\n' > "$lx/.pandacorp/status.yaml"
 check "block: push origin main (launched)"         2 "$lx" "git push origin main"
@@ -476,7 +544,7 @@ check "block: deep path that is not an allowed place"               2 "$fx" "rm 
 check "block: deep project source dir"                              2 "$fx" "rm -rf /Users/x/proj/src"
 check "block: plain /tmp subdir (only /tmp/claude-*/ is scratch)"   2 "$fx" "rm -rf /tmp/scratch"
 check "block: node_modules too shallow"                             2 "$fx" "rm -rf /Users/node_modules"
-check "block: /private/tmp/claude-501 itself"                       2 "$fx" "rm -rf /private/tmp/claude-501"
+check "block: Claude temp root itself"                             2 "$fx" "rm -rf $scratch_base/claude-501"
 check "block: /private/var/folders/<a> (temp parent)"               2 "$fx" "rm -rf /private/var/folders/mq"
 check "block: symlink to home inside the scratchpad"                2 "$fx" "rm -rf $SCR/homelink/"
 check "block: node_modules that is a symlink to home"               2 "$fx" "rm -rf $SCR/proj/node_modules"
@@ -735,9 +803,9 @@ check "block: ~/Documents/build-like folder (no package.json)"       2 "$fx" "rm
 check "block: dist under a missing project"                          2 "$fx" "rm -rf /Users/x/proj/dist"
 check "allow: node_modules needs no package.json"                    0 "$fx" "rm -rf $P/noapp/node_modules"
 rm -rf "$P"
-check "block: /tmp/claude-501/<project> (every session's scratchpads)" 2 "$fx" "rm -rf /tmp/claude-501/hookfinal-slug"
-check "block: two levels below claude-*"                             2 "$fx" "rm -rf /private/tmp/claude-501/hookfinal-slug/session"
-check "allow: three levels below claude-*"                           0 "$fx" "rm -rf /private/tmp/claude-501/hookfinal-slug/session/scratchpad"
+check "block: Claude project temp root (every session's scratchpads)" 2 "$fx" "rm -rf $scratch_base/claude-501/hookfinal-slug"
+check "block: two levels below claude-*"                             2 "$fx" "rm -rf $scratch_base/claude-501/hookfinal-slug/session"
+check "allow: three levels below claude-*"                           0 "$fx" "rm -rf $scratch_base/claude-501/hookfinal-slug/session/scratchpad"
 hint=$(printf '{"cwd":"%s","tool_input":{"command":"rm -rf src/old && pnpm build"}}' "$fx" | bash "$GATE" 2>&1 >/dev/null)
 case "$hint" in *"git rm -r"*"SEPARATE"*|*"SEPARATE"*"git rm -r"*) echo "  ✓ block message suggests git rm -r and a separate follow-up"; pass=$((pass+1)) ;;
   *) echo "  ✗ block message lacks the git rm -r / separate-command hint: $hint"; fail=$((fail+1)) ;; esac

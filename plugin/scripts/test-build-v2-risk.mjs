@@ -18,7 +18,7 @@
 //   - `.pandacorp/risk-paths`: one glob per line, `#` comments and blank lines ignored, a bare glob means "risk"
 //     (also written here with the optional `risk ` prefix). `**` crosses directories, `*` does not.
 //   - Each signals.* entry is an object or string; the test only inspects them through JSON.stringify and length.
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -242,12 +242,19 @@ await test("A6: a normal-level S17 (madge not installed) goes to classify/unclas
 // ── fail-closed ─────────────────────────────────────────────────────────────────────────────────
 await test("classifier exit 3 (not a git repository) -> r1 + failclosed, never an exception", async () => {
   const dir = await mkdtemp(path.join(SCRATCH, "pc-risk-nogit-"));
+  const previousCeiling = process.env.GIT_CEILING_DIRECTORIES;
   try {
+    // The classifier runs real Git. Keep it inside the non-repository fixture.
+    process.env.GIT_CEILING_DIRECTORIES = await realpath(path.dirname(dir));
     await writeFile(path.join(dir, "x.ts"), "export const x = 1;\n");
     const r = shape(await assess({ root: dir, files: ["x.ts"] }, createFixtureEnv(dir)));
     eq(r.zone, "r1", "failclosed zone"); eq(r.failclosed, true, "failclosed flag");
     eq(r.irreversible, true, "r1 is irreversible");
-  } finally { await rm(dir, { recursive: true, force: true }); }
+  } finally {
+    if (previousCeiling === undefined) delete process.env.GIT_CEILING_DIRECTORIES;
+    else process.env.GIT_CEILING_DIRECTORIES = previousCeiling;
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 await test("classifier exit 3 (empty --files list) -> r1 + failclosed", async () => {
