@@ -43,7 +43,8 @@
       "Bash(gh release list *)",
       "mcp__ccd_session_mgmt__get_usage",
       "mcp__claude-in-chrome__list_connected_browsers",
-      "mcp__computer-use__app_ax_find"
+      "mcp__computer-use__app_ax_find",
+      "mcp__ccd_session_mgmt__list_sessions"
     ],
     "deny": [
       "Bash(rm -rf:*)",
