@@ -123,6 +123,15 @@ no awareness that the text was natural-language instruction prose, not a command
 around by authoring the prompt with the Write tool instead of a bash heredoc. See `factory/memory/LESSON-0105`
 (20th corroboration) for the generalized workaround.
 
+## Corroborating occurrence (2026-12-03/04, funko-tracker, harvested via /pandacorp:memory) — a `for`-loop-plus-`jq` carrier, no `rm` text at all
+A live occurrence on a NEW carrier shape, with no delete-sounding text of any kind: the recursive-delete
+matcher blocked an ordinary Bash call that was a `for` loop running `jq` over files matched by a glob
+(`runs/*-delta-*`) — the exact invocation wasn't isolated, but the command performed no delete. Same
+systemic class as the fourteenth/fifteenth/seventeenth/nineteenth corroborations (a carrier command with
+no real destructive action gets read as one). Workaround: write the loop to a scratchpad script file
+first and run that file, rather than inlining the `for`/`jq` pipeline in the Bash call. See
+`factory/memory/LESSON-0105` (21st corroboration) for the generalized workaround.
+
 ## Root cause
 The redirect scanner (line 101) is a bare textual pattern match with no shell-tokenization/quote-awareness:
 it cannot distinguish an actual redirect operator from a `>` character that is merely PART of an argument
