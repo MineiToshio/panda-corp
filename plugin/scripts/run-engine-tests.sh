@@ -63,6 +63,18 @@ if [ "$LIST_ONLY" = "1" ]; then
   exit 0
 fi
 
+# Resolve the temp root to its real path before any suite uses it. On macOS the default TMPDIR
+# (/var/folders/...) and /tmp sit behind the /var -> /private/var and /tmp -> /private/tmp
+# symlinks; the build engine deliberately refuses symlinked project paths (reason
+# "symlink-path") and projectIdentity() stores realpaths, so fixtures created under the raw
+# path fail 11 suites locally while Linux CI (no such symlink) stays green. Resolving here
+# changes only where fixtures live, never what the suites assert.
+_tmp_root="${TMPDIR:-/tmp}"
+if [ -d "$_tmp_root" ]; then
+  TMPDIR="$(cd "$_tmp_root" && pwd -P)/"
+  export TMPDIR
+fi
+
 pass=0
 fail=0
 failed_names=()

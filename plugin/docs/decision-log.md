@@ -1,5 +1,13 @@
 # Decision log — Plugin pandacorp
 
+## 2026-12-04 — Read inline YAML comments in the skill capability projection; resolve the engine-test temp root
+
+Plugin **11.5.2**. The [capability generator](../scripts/generate-skill-capabilities.mjs) read `user-invocable` as the raw rest of the line, so `user-invocable: false # internal` was projected as `user_invocable: true`, while the [preflight drift check](../scripts/check-preflight-drift.sh) correctly read `false` and the [capability gate](../scripts/check-skill-capabilities.mjs) caught the mismatch. The generator now strips an inline comment (`#` preceded by whitespace) before comparing, as a YAML reader does. A `#` with no preceding whitespace stays part of the value. The [regression suite](../scripts/test-generate-skill-capabilities.mjs) failed before the fix. The generated matrix is unchanged.
+
+[run-engine-tests.sh](../scripts/run-engine-tests.sh) now resolves `TMPDIR` (or `/tmp`) to its real path before running suites. On macOS the default temp roots sit behind the `/var` → `/private/var` and `/tmp` → `/private/tmp` symlinks. The build engine intentionally refuses symlinked project paths (`symlink-path`) and `projectIdentity()` stores realpaths, so 11 suites failed locally while Linux CI stayed green. Only the fixture location changes. The engine's refusal and every assertion stay the same.
+
+The [engine-tests workflow](../../.github/workflows/factory-engine-tests.yml) still failed on Linux after `19b43648`. The clean runner has no git identity, so every suite whose fixtures commit failed with "Author identity unknown" (17 of 19 red suites). The workflow now sets a throwaway CI identity. The [delete guard](../scripts/block-dangerous.sh) now reports protected Pandacorp state before the minimum-depth check. A `rm -rf .pandacorp` under `/tmp/<dir>` (depth 3 on Linux) was already denied, but as "too shallow", so the enforcement suite could not see the protected-state reason. The verdict is unchanged: both checks deny.
+
 ## 2026-12-04 — Align the preflight drift check with internal implementation guidance
 
 Plugin **11.5.1**. Since 11.0.0, `bug` and `iterate` have been internal guidance that delegates to `implement`. The [preflight drift check](../scripts/check-preflight-drift.sh) verifies their internal frontmatter, the delegation directives, and the complete live-session ownership guard in `implement`. It still compares the canonical marker and upgrade spans verbatim in skills with standalone preflights. [BL-0338](../../factory/backlog/BL-0338-preflight-drift-red-on-bug-and-iterate-after-implement-11.md)

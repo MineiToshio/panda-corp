@@ -458,17 +458,18 @@ _wl_verdict() { # $1 = absolute normalised operand → sets wl_reason (empty = a
   local abs="$1" r lower depth wt ok=0
   wl_reason=""
   r=$(_phys_path "$abs") || _gate_error "falló la normalización interna de la ruta de borrado"
+  # Protected state is reported first so its refusal names the real reason on any temp depth.
+  lower=$(printf '%s' "$r" | tr '[:upper:]' '[:lower:]')
+  case "$lower" in
+    *"/.pandacorp"|*"/.pandacorp/"*|*/factory/ideas|*/factory/ideas/*|*/factory/memory|*/factory/memory/*|*/factory/profile.md|*/factory/portfolio.md)
+      wl_reason="'$r' is protected Pandacorp state (.pandacorp/, factory/{ideas,memory,profile,portfolio}): it has no git history; archive/move it or ask the owner (BL-0035)"; return ;;
+  esac
   depth=$(_depth "$r")
   [ "$depth" -ge 4 ] || { wl_reason="'$r' is too shallow (depth $depth, the minimum is 4)"; return; }
   # Compare directory identity so filesystem aliases of the root or a parent also block.
   if _contains_dir "$r" "$TMPDIR_ROOT"; then
     wl_reason="'$r' is or contains the active temporary directory root"; return
   fi
-  lower=$(printf '%s' "$r" | tr '[:upper:]' '[:lower:]')
-  case "$lower" in
-    *"/.pandacorp"|*"/.pandacorp/"*|*/factory/ideas|*/factory/ideas/*|*/factory/memory|*/factory/memory/*|*/factory/profile.md|*/factory/portfolio.md)
-      wl_reason="'$r' is protected Pandacorp state (.pandacorp/, factory/{ideas,memory,profile,portfolio}): it has no git history; archive/move it or ask the owner (BL-0035)"; return ;;
-  esac
   if _is_protected_deploy_path "$abs" || _is_protected_deploy_path "$r"; then
     wl_reason="'$r' is a live/locked deployment worktree (DR-089): use 'git worktree remove' only if the owner agrees (BL-0151)"; return
   fi
